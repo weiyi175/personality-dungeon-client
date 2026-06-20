@@ -38,6 +38,9 @@ var _prev_state: int = -1
 var _ecology_client: Node = null
 var _last_rounds_survived: int = 0
 var _total_coins: int = 0   # 本局（整個受試者 run）累計金幣
+# 存活回合 → 金幣（獨立來源，不折進生態 score／brackets）。2026-06-20 修：原本存活只加進
+# 顯示分數、對金幣零貢獻；改真金幣 k=0.3（200 回合 +60，刻意次要於生態多樣性誘因）。
+const SURVIVAL_COIN_RATE := 0.3
 
 # ── GameScreen 動態元件 ───────────────────────────────────────────────────────
 var _character: Node2D          # SkeletonCutoutDemo（含背景 + 三模式角色）
@@ -435,8 +438,10 @@ func _on_collapse_triggered(stats: Dictionary) -> void:
 			})
 
 func _on_ecology_scored(result: Dictionary) -> void:
-	_total_coins += int(result.get("coins", 0))
-	_collapse_screen.show_ecology_score(result, _last_rounds_survived, _total_coins)
+	var eco_coins: int = int(result.get("coins", 0))
+	var survival_coins: int = int(round(float(_last_rounds_survived) * SURVIVAL_COIN_RATE))
+	_total_coins += eco_coins + survival_coins
+	_collapse_screen.show_ecology_score(result, _last_rounds_survived, _total_coins, survival_coins)
 
 func _on_ecology_failed(message: String) -> void:
 	# 生態評分失敗不阻斷流程（資料記錄走 PlayerTestSessionClient 那條）。

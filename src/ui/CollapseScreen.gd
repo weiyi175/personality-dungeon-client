@@ -22,8 +22,9 @@ var _next_btn: Button
 var _survey_btn: Button
 var _upload_label: Label
 
-# 生態評分組成：生態對比是大權重、存活只是小加成（使用者決策）。
-const SURVIVAL_WEIGHT: float = 0.25
+# 生態評分組成：生態對比＝金幣大來源（brackets）；存活＝獨立金幣來源（rate 在
+# DungeonLifecycleSceneV2.SURVIVAL_COIN_RATE）。2026-06-20 修：原本存活只加進顯示分數、
+# 對金幣零貢獻；現改真金幣並在此誠實顯示拆解（生態 + 存活）。
 const ARCHETYPE_ZH := {
 	"aggressive": "攻擊型", "defensive": "防守型", "balanced": "平衡型",
 }
@@ -164,12 +165,11 @@ func show_collapse(stats: Dictionary, is_last_cycle: bool) -> void:
 
 # 生態評分結算：生態對比（哪個人格類型吃香）是大權重 + 小額存活加成。
 # result 來自 POST /ecology/submit（score/archetype/advantage/db_proportions）。
-func show_ecology_score(result: Dictionary, rounds_survived: int, total_coins: int = -1) -> void:
+func show_ecology_score(result: Dictionary, rounds_survived: int, total_coins: int = -1,
+		survival_coins: int = 0) -> void:
 	if not is_instance_valid(_score_label):
 		return
 	var eco_score: int = int(round(float(result.get("score", 0.0))))
-	var survival_bonus: int = int(round(float(rounds_survived) * SURVIVAL_WEIGHT))
-	var total: int = eco_score + survival_bonus
 
 	var your_type: String = str(result.get("archetype", ""))
 	var your_zh: String = ARCHETYPE_ZH.get(your_type, your_type)
@@ -190,19 +190,21 @@ func show_ecology_score(result: Dictionary, rounds_survived: int, total_coins: i
 	]
 	var hot := "  ★ 你正搭上熱潮！" if your_type == favored else ""
 
-	var coins: int = int(result.get("coins", 0))
-	var coin_line := "💰 獲得 %d 金幣" % coins
+	# 本場金幣 ＝ 生態 coins（後端 brackets）＋ 存活 coins（獨立來源）。誠實拆解顯示。
+	var eco_coins: int = int(result.get("coins", 0))
+	var round_coins: int = eco_coins + survival_coins
+	var coin_line := "💰 本場 %d 金幣 ＝ 生態 %d ＋ 存活 %d（%d 回合）" % [
+		round_coins, eco_coins, survival_coins, rounds_survived
+	]
 	if total_coins >= 0:
-		coin_line += "（本局累計 %d）" % total_coins
+		coin_line += "\n　本局累計 %d" % total_coins
 
 	_score_label.text = (
-		"🏆 本場評分　%d\n" +
-		"　生態評分 %d（大權重）· 你是「%s」\n" +
+		"🏆 生態評分　%d　你是「%s」\n" +
 		"　目前最吃香：%s%s\n" +
 		"　（%s）\n" +
-		"　存活加成 %d（%d 回合）\n" +
 		"%s"
-	) % [total, eco_score, your_zh, favored_zh, hot, adv_line, survival_bonus, rounds_survived, coin_line]
+	) % [eco_score, your_zh, favored_zh, hot, adv_line, coin_line]
 	_score_label.visible = true
 
 func show_upload_status(msg: String, success: bool = true) -> void:
