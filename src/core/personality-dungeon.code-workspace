@@ -1,0 +1,57 @@
+{
+	"folders": [
+		{
+			"path": "../../../../../../../home/user/personality-dungeon"
+		},
+		{
+			"path": "../.."
+		}
+	],
+	"settings": {
+		"terminal.integrated.profiles.linux": {
+			"bash-safe": {
+				"path": "/usr/bin/bash",
+				"args": [
+					"-l"
+				]
+			},
+			"bash-venv": {
+				"path": "/usr/bin/bash",
+				"args": [
+					"-l",
+					"-c",
+					"source /home/user/personality-dungeon/venv/bin/activate; exec bash -l"
+				]
+			}
+		},
+		"terminal.integrated.defaultProfile.linux": "bash-venv",
+		"terminal.integrated.profiles.windows": {
+			"WSL Ubuntu-venv": {
+				"path": "C:\\Windows\\System32\\wsl.exe",
+				"args": [
+					"-d",
+					"Ubuntu-22.04",
+					"--cd",
+					"/home/user/personality-dungeon",
+					"bash",
+					"-lc",
+					"source venv/bin/activate; exec bash -l"
+				]
+			}
+		},
+		"terminal.integrated.defaultProfile.windows": "WSL Ubuntu-venv",
+		"terminal.integrated.automationProfile.linux": {
+			"path": "/usr/bin/bash",
+			"args": [
+				"-l"
+			]
+		},
+		"remote.autoForwardPortsFallback": 0,
+		"chat.tools.terminal.autoApprove": {
+			"/^cd /home/user/personality-dungeon && \\./venv/bin/python -m pytest tests/test_rl_session_engine\\.py::TestRLSessionEngineBasics::test_reset_initializes_correctly -xvs 2>&1 \\| tail -80$/": {
+				"approve": true,
+				"matchCommandLine": true
+			}
+		}
+	}
+}

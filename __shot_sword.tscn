@@ -1,0 +1,4 @@
+[gd_scene format=3 uid="uid://shot_sword_tmp"]
+[ext_resource type="Script" path="res://__shot_sword.gd" id="1"]
+[node name="SwordShot" type="Node2D"]
+script = ExtResource("1")

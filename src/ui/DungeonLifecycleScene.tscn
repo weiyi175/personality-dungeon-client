@@ -1,0 +1,46 @@
+[gd_scene format=3 uid="uid://bfrcq8d5b41ru"]
+
+[ext_resource type="Script" uid="uid://bq85owf13kabi" path="res://src/ui/DungeonLifecycleScene.gd" id="1_scene"]
+[ext_resource type="Script" uid="uid://blbqaqfxmj6kg" path="res://src/core/DungeonLifecycleController.gd" id="2_ctrl"]
+[ext_resource type="Script" uid="uid://cs8a48xs32lae" path="res://src/ui/WillInputPanel.gd" id="3_will"]
+[ext_resource type="Script" uid="uid://dvo2lqb5gyv82" path="res://src/ui/CollapseScreen.gd" id="4_collapse"]
+
+[node name="DungeonLifecycleScene" type="Control" unique_id=405566284]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_scene")
+
+[node name="DungeonLifecycleController" type="Node" parent="." unique_id=377397181]
+script = ExtResource("2_ctrl")
+
+[node name="WillScreen" type="Control" parent="." unique_id=537466641]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3_will")
+
+[node name="GameScreen" type="Control" parent="." unique_id=724323991]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CollapseScreen" type="Control" parent="." unique_id=1481090068]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("4_collapse")

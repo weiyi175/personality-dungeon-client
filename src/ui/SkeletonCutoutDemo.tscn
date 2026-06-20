@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bqmlxsxvw72l5"]
+
+[ext_resource type="Script" uid="uid://dgvqsifiq0qer" path="res://src/ui/SkeletonCutoutDemo.gd" id="1_demo"]
+
+[node name="SkeletonCutoutDemo" type="Node2D" unique_id=556200017]
+script = ExtResource("1_demo")

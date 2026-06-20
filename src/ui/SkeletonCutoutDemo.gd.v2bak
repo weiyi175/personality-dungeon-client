@@ -1,0 +1,533 @@
+# res://src/ui/SkeletonCutoutDemo.gd
+# Skeleton2D cutout 範例 V2 —— 以臨床步態週期（gait cycle）驅動的走路循環。
+#
+# 對照逐格 PNG，本檔證明：一套骨架 + 一支步態引擎，就能產出有「重心轉移 / 膝部
+# 雙峰彎曲 / 對側手臂擺動 / 每步兩次上下起伏」的走路，且火把為免費副產物。
+#
+# 步態相位 p ∈ [0,1)（單腳一個 stride）對應參考圖的 8 個階段：
+#   0.00 Initial Contact（腳跟著地，髖最大前屈）
+#   0.12 Loading Response（承重，膝小幅彎曲吸震 ~14°）
+#   0.30 Mid Stance（單腳支撐，腿近垂直）
+#   0.50 Terminal Stance（髖最大後伸，腳跟離地）
+#   0.58 Pre-Swing（蹬離，踝蹠屈推進）
+#   0.62 Toe Off → Swing 開始
+#   0.74 Mid Swing（膝最大彎曲 ~60° 抬腳離地）
+#   0.90 Terminal Swing（膝伸直，準備再次著地）
+# Stance ≈ 0–0.62（62%）、Swing ≈ 0.62–1.0（38%），與參考圖一致。
+#
+# 美術：把 17 個零件 PNG 放到 res://assets/hero/parts/<Name>.png（檔名見下方
+# PARTS_DIR 與 PIVOT_FRAC），開一次編輯器讓 Godot 匯入即可自動套用；缺檔時退回
+# 內建色塊，所以隨時可跑。檔名：Head Torso UpperArm_L ForeArm_L Hand_L
+# UpperArm_R ForeArm_R Hand_R Thigh_L Calf_L Foot_L Thigh_R Calf_R Foot_R
+# Torch Sword Backpack
+#
+# 注意：你提供的零件是「正面 3/4 視角」，本檔預設用 SIDE 側視步態（與 gait 圖一致、
+# 在色塊上最好看）。正面美術要好看需改成 FRONT 適配（抬腳+小幅旋轉，見 view_mode），
+# 或改用側視零件。詳見回覆說明。
+extends Node2D
+
+# ── 步頻 / 視角 ──────────────────────────────────────────────────────────────
+@export var stride_hz: float = 1.0           # 每秒幾個 stride（↑↓ 可調）
+@export_enum("SIDE", "FRONT") var view_mode: int = 1
+@export var rig_scale: float = 2.3
+
+# ── 步態關節幅度（度）────────────────────────────────────────────────────────
+@export_group("Gait amplitudes")
+@export var hip_mid_deg: float = 6.0          # 髖中位（正=前屈）
+@export var hip_amp_deg: float = 45.0         # 髖前後擺幅
+@export var knee_load_deg: float = 14.0       # 承重期膝彎（第一峰）
+@export var knee_swing_deg: float = 60.0      # 擺動期膝彎（第二峰）
+@export var arm_amp_deg: float = 20.0         # 肩擺幅（對側）
+@export var bob_px: float = 8.0               # 重心上下起伏（縮放前像素）
+@export var pelvis_deg: float = 2.5           # 骨盆/軀幹擺動
+
+# ── 火把彈簧（secondary motion）──────────────────────────────────────────────
+@export_group("Torch spring")
+@export var torch_stiffness: float = 70.0
+@export var torch_damping: float = 7.0
+@export var torch_drive: float = 0.06
+@export var torch_max_deg: float = 32.0
+
+# ── 配色（缺美術時的退回色塊）───────────────────────────────────────────────
+const C_SKIN     := Color(0.93, 0.78, 0.62)
+const C_SKIN_BK  := Color(0.74, 0.62, 0.50)
+const C_TUNIC    := Color(0.30, 0.55, 0.42)
+const C_TUNIC_BK := Color(0.22, 0.42, 0.32)
+const C_PANTS    := Color(0.33, 0.31, 0.41)
+const C_PANTS_BK := Color(0.25, 0.23, 0.32)
+const C_BOOT     := Color(0.36, 0.26, 0.18)
+const C_BOOT_BK  := Color(0.28, 0.20, 0.14)
+const C_WOOD     := Color(0.45, 0.30, 0.18)
+const C_BLADE    := Color(0.70, 0.85, 0.95)
+const C_PACK     := Color(0.40, 0.28, 0.18)
+const C_FLAME_HOT := Color(1.0, 0.92, 0.55)
+const C_FLAME    := Color(1.0, 0.55, 0.15, 0.92)
+const C_BG       := Color(0.10, 0.11, 0.16)
+const C_GROUND   := Color(0.16, 0.15, 0.20)
+
+# ── 美術載入 ─────────────────────────────────────────────────────────────────
+# 真素材：每個零件置中於自己的畫布，因此用 Image.get_used_rect() 量出 alpha 內容框，
+# 將「近端關節」對到 bone 原點、子 bone 接到「遠端關節」（量到的節段長）。各零件
+# 之間的組裝關節（髖寬、肩位、頸位）無法從置中畫布推得，必須在此手調（用截圖逐步對位）。
+const PARTS_DIR := "res://assets/hero/parts/"
+# 組裝關節（貼圖像素，未縮放）。
+const TX_SCALE := 0.62
+const TX_HIP_W := 36.0      # 半髖寬（兩腿左右分開）
+const TX_HIP_Y := -10.0     # 腿接點相對髖原點的 y
+const TX_SH_W := 64.0       # 半肩寬
+const TX_SH_Y := -150.0     # 肩相對髖原點的 y（負=上）
+const TX_NECK_Y := -176.0   # 頸接點相對髖原點的 y
+const TX_OVERLAP := 0.90    # 子節段上移重疊比例，遮住關節接縫
+const TX_LIFT := 30.0       # FRONT 擺動期抬腳（bone-local）
+const TX_SWAY := 15.0       # FRONT 横向重心（螢幕像素）
+const TX_BOB := 15.0        # 重心上下（螢幕像素）
+
+# ── 尺寸（退回色塊用，縮放前像素）──────────────────────────────────────────
+const TORSO := 54.0
+const ARM_UP := 30.0
+const ARM_LO := 28.0
+const LEG_UP := 36.0
+const LEG_LO := 34.0
+const TORCH_L := 36.0
+
+# FRONT 視角專用：站姿與抬腳/持火把參數
+const FRONT_LEG_X := 11.0      # 兩腿左右分開
+const FRONT_SH_X := 18.0       # 兩肩左右分開
+const FRONT_LIFT := 6.0        # 擺動期抬腳高度
+const ARM_R_CARRY := -35.0     # 火把上臂下垂偏前（肘朝下）
+const FARM_R_CARRY := -115.0   # 火把前臂往上折（肘約 65° 開角）
+
+# ── 骨架引用 ─────────────────────────────────────────────────────────────────
+var _skeleton: Skeleton2D
+var _torso: Bone2D
+var _head: Bone2D
+var _thigh_r: Bone2D ; var _calf_r: Bone2D ; var _foot_r: Bone2D   # R = 前側（持火把）
+var _thigh_l: Bone2D ; var _calf_l: Bone2D ; var _foot_l: Bone2D   # L = 後側（持劍）
+var _uarm_r: Bone2D ; var _farm_r: Bone2D ; var _hand_r: Bone2D
+var _uarm_l: Bone2D ; var _farm_l: Bone2D ; var _hand_l: Bone2D
+var _torch: Bone2D
+var _flame: Polygon2D
+var _info: Label
+
+# ── 狀態 ─────────────────────────────────────────────────────────────────────
+var _phase: float = 0.0
+var _base_pos: Vector2
+var _ground_y: float = 0.0
+var _hand_prev: Vector2
+var _torch_angle: float = 0.0
+var _torch_vel: float = 0.0
+var _flame_phase: float = 0.0
+
+# 站姿/幅度（依 capsule 或 textured 模式於 _ready 設定）
+var _legx: float = FRONT_LEG_X
+var _hipy: float = 2.0
+var _lift: float = FRONT_LIFT
+var _sway: float = 9.0
+var _bob: float = 18.0
+var _leg_len_px: float = 100.0
+var _textured: bool = false
+
+
+func _ready() -> void:
+	var vp := get_viewport_rect().size
+	_textured = ResourceLoader.exists(PARTS_DIR + "Torso.png")
+
+	_skeleton = Skeleton2D.new()
+	if _textured:
+		rig_scale = TX_SCALE
+		_base_pos = Vector2(vp.x * 0.5, vp.y * 0.44)
+		_legx = TX_HIP_W ; _hipy = TX_HIP_Y
+		_lift = TX_LIFT ; _sway = TX_SWAY ; _bob = TX_BOB
+	else:
+		_base_pos = Vector2(vp.x * 0.5, vp.y * 0.70)
+		_legx = FRONT_LEG_X ; _hipy = 2.0
+		_lift = FRONT_LIFT ; _sway = 4.0 * rig_scale ; _bob = bob_px * rig_scale
+	_skeleton.position = _base_pos
+	_skeleton.scale = Vector2(rig_scale, rig_scale)
+	add_child(_skeleton)
+
+	if _textured:
+		_build_rig_textured()
+		_ground_y = _base_pos.y + _leg_len_px * rig_scale * 0.96
+	else:
+		_build_rig()
+		_ground_y = _base_pos.y + (LEG_UP + LEG_LO + 8.0) * rig_scale
+
+	_info = Label.new()
+	_info.position = Vector2(16, 12)
+	_info.add_theme_color_override("font_color", Color(0.8, 0.85, 0.9))
+	add_child(_info)
+
+	_hand_prev = _hand_r.global_position
+	queue_redraw()
+
+
+# ── 步態曲線 ─────────────────────────────────────────────────────────────────
+# 環形高斯脈衝，用來疊出膝部「雙峰」彎曲。
+func _bump(p: float, center: float, amp: float, width: float) -> float:
+	var d := fposmod(p - center + 0.5, 1.0) - 0.5   # 單位圓上最短帶號距離
+	return amp * exp(-(d * d) / (2.0 * width * width))
+
+# 髖前屈（度，正=前）。著地最大前屈、Terminal Stance 最大後伸。
+func _hip(p: float) -> float:
+	return hip_mid_deg + hip_amp_deg * cos(TAU * p)
+
+# 膝彎曲（度，恆≥0）。承重期小峰 + 擺動期大峰。
+func _knee(p: float) -> float:
+	return _bump(p, 0.13, knee_load_deg, 0.07) + _bump(p, 0.74, knee_swing_deg, 0.12)
+
+# 踝（度，正=趾下壓）。Pre-Swing 蹬離趾下壓、Mid Swing 勾趾離地。
+func _ankle(p: float) -> float:
+	return 14.0 * _bump(p, 0.58, 1.0, 0.06) - 9.0 * _bump(p, 0.80, 1.0, 0.12)
+
+# 肩前擺（度，正=前）。對側：以「同側腿後伸」為前擺峰。
+func _arm(p: float) -> float:
+	return -arm_amp_deg * cos(TAU * p)
+
+
+func _process(delta: float) -> void:
+	var dt := minf(delta, 1.0 / 30.0)
+	_handle_input(dt)
+	_phase = fposmod(_phase + dt * stride_hz, 1.0)
+
+	var pf := _phase                       # 前腳（R）相位
+	var pb := fposmod(_phase + 0.5, 1.0)   # 後腳（L）相位
+
+	if view_mode == 0:
+		_apply_side(pf, pb)
+	else:
+		_apply_front(pf, pb)
+
+	# 重心：每個 stride 兩次起伏，最高點在單腳支撐期（mid stance）
+	var bob_h := -cos(2.0 * TAU * pf)      # +1 於 p=0.25 / 0.75
+	_skeleton.position.y = _base_pos.y - bob_h * _bob
+	_torso.rotation = deg_to_rad(pelvis_deg) * sin(TAU * pf)
+	_head.rotation = deg_to_rad(-pelvis_deg * 0.6) * sin(TAU * pf)
+
+	_update_torch(dt)
+	_update_flame(dt)
+	_info.text = "Gait walk · %s · stride %.2f Hz (↑↓)  swing %.0f° (←→)  | 火把 %.0f°" % [
+		"SIDE" if view_mode == 0 else "FRONT", stride_hz, hip_amp_deg, rad_to_deg(_torch_angle)]
+
+
+# 側視（與 gait 參考圖一致）：矢狀面全幅擺動。
+func _apply_side(pf: float, pb: float) -> void:
+	_skeleton.position.x = _base_pos.x
+	# 髖前屈 = 腳往 +x（右），對應負旋轉
+	_thigh_r.rotation = -deg_to_rad(_hip(pf))
+	_thigh_l.rotation = -deg_to_rad(_hip(pb))
+	# 膝彎曲 = 小腿往後折，正旋轉
+	_calf_r.rotation = deg_to_rad(_knee(pf))
+	_calf_l.rotation = deg_to_rad(_knee(pb))
+	_foot_r.rotation = deg_to_rad(_ankle(pf))
+	_foot_l.rotation = deg_to_rad(_ankle(pb))
+	# 對側手臂
+	_uarm_r.rotation = -deg_to_rad(_arm(pf))
+	_uarm_l.rotation = -deg_to_rad(_arm(pb))
+	_farm_r.rotation = deg_to_rad(14.0 + 8.0 * (0.5 + 0.5 * cos(TAU * pf)))
+	_farm_l.rotation = deg_to_rad(14.0 + 8.0 * (0.5 + 0.5 * cos(TAU * pb)))
+
+
+# 正面 3/4 適配：髖幅大幅縮小（避免「劈腿」），改以橫向重心轉移 + 抬腳 + 膝彎表現步伐。
+func _apply_front(pf: float, pb: float) -> void:
+	# 橫向重心轉移：每 stride 左右各一次（正面走路最關鍵的線索）
+	_skeleton.position.x = _base_pos.x + sin(TAU * pf) * _sway
+	# 腿：小幅前後旋轉（壓縮矢狀擺幅）
+	_thigh_r.rotation = -deg_to_rad(_hip(pf) * 0.30)
+	_thigh_l.rotation = -deg_to_rad(_hip(pb) * 0.30)
+	_calf_r.rotation = deg_to_rad(_knee(pf) * 0.6)
+	_calf_l.rotation = deg_to_rad(_knee(pb) * 0.6)
+	_foot_r.rotation = deg_to_rad(_ankle(pf) * 0.5)
+	_foot_l.rotation = deg_to_rad(_ankle(pb) * 0.5)
+	# 抬腳：擺動期（膝大幅彎曲時）把整條腿上提，模擬正面踏步
+	var lift_r := clampf((_knee(pf) - knee_load_deg) / knee_swing_deg, 0.0, 1.0) * _lift
+	var lift_l := clampf((_knee(pb) - knee_load_deg) / knee_swing_deg, 0.0, 1.0) * _lift
+	_thigh_r.position = Vector2(_legx, _hipy - lift_r)
+	_thigh_l.position = Vector2(-_legx, _hipy - lift_l)
+	# 手臂：火把臂上舉（carry pose）+ 微擺；劍臂自然擺動
+	_uarm_r.rotation = deg_to_rad(ARM_R_CARRY) - deg_to_rad(_arm(pf) * 0.35)
+	_farm_r.rotation = deg_to_rad(FARM_R_CARRY)
+	_uarm_l.rotation = -deg_to_rad(_arm(pb) * 0.6)
+	_farm_l.rotation = deg_to_rad(10.0)
+
+
+# ── 火把彈簧 ─────────────────────────────────────────────────────────────────
+func _update_torch(dt: float) -> void:
+	var hand := _hand_r.global_position
+	var hand_vel := (hand - _hand_prev) / maxf(dt, 0.0001)
+	_hand_prev = hand
+	var max_a := deg_to_rad(torch_max_deg)
+	var target := clampf(-hand_vel.x * torch_drive * 0.01, -max_a, max_a)
+	var accel := (target - _torch_angle) * torch_stiffness - _torch_vel * torch_damping
+	_torch_vel += accel * dt
+	_torch_angle = clampf(_torch_angle + _torch_vel * dt, -max_a, max_a)
+	# FRONT：抵銷手部旋轉讓火焰恆朝上（+ 彈簧擺動）；SIDE：火把自然隨手臂擺
+	var base := -_hand_r.global_rotation if view_mode == 1 else 0.0
+	_torch.rotation = base + _torch_angle
+
+
+func _update_flame(dt: float) -> void:
+	if _flame == null:
+		return
+	_flame_phase += dt * 18.0
+	var flick := 0.85 + 0.15 * sin(_flame_phase) + 0.08 * sin(_flame_phase * 2.7)
+	_flame.scale = Vector2(0.92 + 0.08 * sin(_flame_phase * 1.3), flick)
+	_flame.rotation = -_torch_vel * 0.015 + deg_to_rad(4.0) * sin(_flame_phase * 0.5)
+	_flame.modulate.a = 0.85 + 0.15 * absf(sin(_flame_phase * 1.7))
+
+
+func _handle_input(dt: float) -> void:
+	if Input.is_key_pressed(KEY_UP):
+		stride_hz = minf(stride_hz + 0.6 * dt, 2.4)
+	if Input.is_key_pressed(KEY_DOWN):
+		stride_hz = maxf(stride_hz - 0.6 * dt, 0.2)
+	if Input.is_key_pressed(KEY_RIGHT):
+		hip_amp_deg = minf(hip_amp_deg + 14.0 * dt, 45.0)
+	if Input.is_key_pressed(KEY_LEFT):
+		hip_amp_deg = maxf(hip_amp_deg - 14.0 * dt, 6.0)
+
+
+# ── 建構骨架（真素材）─────────────────────────────────────────────────────────
+# 用 alpha 內容框量出每個節段長，近端關節對 bone 原點、子 bone 接到遠端關節。
+func _build_rig_textured() -> void:
+	var hip := _bone("Hip", _skeleton, Vector2.ZERO)
+
+	# 左腿（L，底層）
+	_thigh_l = _bone("Thigh_L", hip, Vector2(-_legx, _hipy))
+	var tl := _mk_part(_thigh_l, "Thigh_L", "top", 0)
+	_calf_l = _bone("Calf_L", _thigh_l, Vector2(0, tl * TX_OVERLAP))
+	var cl := _mk_part(_calf_l, "Calf_L", "top", 0)
+	_foot_l = _bone("Foot_L", _calf_l, Vector2(0, cl * TX_OVERLAP))
+	_mk_part(_foot_l, "Foot_L", "top", 0)
+
+	# 軀幹 + 背包（背包繪於後）
+	_torso = _bone("Torso", hip, Vector2.ZERO)
+	_mk_part(_torso, "Backpack", "center", 1)
+	_mk_part(_torso, "Torso", "bottom", 3)
+
+	# 左手臂（L，持劍）
+	_uarm_l = _bone("UpperArm_L", _torso, Vector2(-TX_SH_W, TX_SH_Y))
+	var ul := _mk_part(_uarm_l, "UpperArm_L", "top", 1)
+	_farm_l = _bone("ForeArm_L", _uarm_l, Vector2(0, ul * TX_OVERLAP))
+	var fal := _mk_part(_farm_l, "ForeArm_L", "top", 1)
+	_hand_l = _bone("Hand_L", _farm_l, Vector2(0, fal * TX_OVERLAP))
+	var hl := _mk_part(_hand_l, "Hand_L", "top", 1)
+	var sword := _bone("Sword", _hand_l, Vector2(0, hl * 0.45))
+	_mk_part(sword, "Sword", "top", 1)
+
+	# 頭
+	_head = _bone("Head", _torso, Vector2(0, TX_NECK_Y))
+	_mk_part(_head, "Head", "bottom", 4)
+
+	# 右手臂（R，持火把，最上層）
+	_uarm_r = _bone("UpperArm_R", _torso, Vector2(TX_SH_W, TX_SH_Y))
+	var ur := _mk_part(_uarm_r, "UpperArm_R", "top", 6)
+	_farm_r = _bone("ForeArm_R", _uarm_r, Vector2(0, ur * TX_OVERLAP))
+	var far := _mk_part(_farm_r, "ForeArm_R", "top", 6)
+	_hand_r = _bone("Hand_R", _farm_r, Vector2(0, far * TX_OVERLAP))
+	var hr := _mk_part(_hand_r, "Hand_R", "top", 6)
+	_torch = _bone("Torch", _hand_r, Vector2(0, hr * 0.45))
+	_mk_part(_torch, "Torch", "bottom", 7)
+	_flame = null   # 火焰已含在 Torch 素材內
+
+	# 右腿（R，最上層）
+	_thigh_r = _bone("Thigh_R", hip, Vector2(_legx, _hipy))
+	var tr := _mk_part(_thigh_r, "Thigh_R", "top", 5)
+	_calf_r = _bone("Calf_R", _thigh_r, Vector2(0, tr * TX_OVERLAP))
+	var cr := _mk_part(_calf_r, "Calf_R", "top", 5)
+	_foot_r = _bone("Foot_R", _calf_r, Vector2(0, cr * TX_OVERLAP))
+	var fr := _mk_part(_foot_r, "Foot_R", "top", 5)
+
+	_leg_len_px = tr + cr + fr
+
+
+# 建立一個零件 Sprite2D 掛到 bone：依 anchor 把近端關節對到 bone 原點。
+# 回傳該零件 alpha 內容框的「長度」（用來接子 bone）。
+func _mk_part(bone: Bone2D, key: String, anchor: String, z: int) -> float:
+	var tex: Texture2D = load(PARTS_DIR + key + ".png")
+	# 各零件統一正規化到 360 寬畫布尺度（Foot_L 為 1254 畫布，內容過大需縮回）
+	var norm := 360.0 / float(tex.get_width())
+	var r := tex.get_image().get_used_rect()
+	var cx := r.position.x + r.size.x * 0.5
+	var prox: Vector2
+	match anchor:
+		"bottom": prox = Vector2(cx, r.position.y + r.size.y)
+		"center": prox = Vector2(cx, r.position.y + r.size.y * 0.5)
+		_:        prox = Vector2(cx, r.position.y)   # "top"
+	var s := Sprite2D.new()
+	s.texture = tex
+	s.centered = false
+	s.offset = -prox
+	s.scale = Vector2(norm, norm)
+	s.z_index = z
+	bone.add_child(s)
+	return float(r.size.y) * norm
+
+
+# ── 建構骨架（退回色塊）───────────────────────────────────────────────────────
+func _build_rig() -> void:
+	var front := view_mode == 1
+	var leg_x: float = FRONT_LEG_X if front else 3.0
+	var sh_x: float = FRONT_SH_X if front else 4.0
+	var shoulder_y := -TORSO + 12.0
+	var hip := _bone("Hip", _skeleton, Vector2.ZERO)
+
+	# 左腿（L）
+	_thigh_l = _bone("Thigh_L", hip, Vector2(-leg_x, 2))
+	_skin(_thigh_l, "Thigh_L", _capsule(LEG_UP, 16, C_PANTS_BK), 0)
+	_calf_l = _bone("Calf_L", _thigh_l, Vector2(0, LEG_UP))
+	_skin(_calf_l, "Calf_L", _capsule(LEG_LO, 14, C_PANTS_BK), 0)
+	_foot_l = _bone("Foot_L", _calf_l, Vector2(0, LEG_LO))
+	_skin(_foot_l, "Foot_L", _boot(front, C_BOOT_BK), 0)
+
+	# 軀幹（背包繪於後、軀幹本體在中層）
+	_torso = _bone("Torso", hip, Vector2.ZERO)
+	_skin(_torso, "Backpack", _rounded_rect(34, 40, C_PACK, Vector2(0, -28)), 1)
+	_skin(_torso, "Torso", _capsule(TORSO, 30, C_TUNIC, true), 3)
+
+	# 左手臂（L，持劍）
+	_uarm_l = _bone("UpperArm_L", _torso, Vector2(-sh_x, shoulder_y))
+	_skin(_uarm_l, "UpperArm_L", _capsule(ARM_UP, 13, C_TUNIC_BK), 1)
+	_farm_l = _bone("ForeArm_L", _uarm_l, Vector2(0, ARM_UP))
+	_skin(_farm_l, "ForeArm_L", _capsule(ARM_LO, 11, C_SKIN_BK), 1)
+	_hand_l = _bone("Hand_L", _farm_l, Vector2(0, ARM_LO))
+	_skin(_hand_l, "Hand_L", _circle(7, C_SKIN_BK), 1)
+	var sword := _bone("Sword", _hand_l, Vector2(0, 4))
+	_skin(sword, "Sword", _blade(40, 9, C_BLADE), 1)
+
+	# 頭
+	_head = _bone("Head", _torso, Vector2(0, -TORSO))
+	_skin(_head, "Head", _head_blob(), 4)
+
+	# 右手臂（R，持火把，最上層）
+	_uarm_r = _bone("UpperArm_R", _torso, Vector2(sh_x, shoulder_y))
+	_skin(_uarm_r, "UpperArm_R", _capsule(ARM_UP, 14, C_TUNIC), 6)
+	_farm_r = _bone("ForeArm_R", _uarm_r, Vector2(0, ARM_UP))
+	_skin(_farm_r, "ForeArm_R", _capsule(ARM_LO, 12, C_SKIN), 6)
+	_hand_r = _bone("Hand_R", _farm_r, Vector2(0, ARM_LO))
+	_skin(_hand_r, "Hand_R", _circle(8, C_SKIN), 6)
+	_torch = _bone("Torch", _hand_r, Vector2(0, 4))
+	_skin(_torch, "Torch", _torch_stick(), 7)
+	_flame = _make_flame()
+	_flame.position = Vector2(0, -TORCH_L - 4)
+	_flame.z_index = 8
+	_torch.add_child(_flame)
+
+	# 右腿（R，最上層）
+	_thigh_r = _bone("Thigh_R", hip, Vector2(leg_x, 2))
+	_skin(_thigh_r, "Thigh_R", _capsule(LEG_UP, 17, C_PANTS), 5)
+	_calf_r = _bone("Calf_R", _thigh_r, Vector2(0, LEG_UP))
+	_skin(_calf_r, "Calf_R", _capsule(LEG_LO, 15, C_PANTS), 5)
+	_foot_r = _bone("Foot_R", _calf_r, Vector2(0, LEG_LO))
+	_skin(_foot_r, "Foot_R", _boot(front, C_BOOT), 5)
+
+
+# 退回色塊掛到 bone（capsule 模式；真素材改走 _mk_part）。
+func _skin(bone: Bone2D, _key: String, fallback: Node2D, z: int) -> Node2D:
+	fallback.z_index = z
+	bone.add_child(fallback)
+	return fallback
+
+
+# ── 地面 / 背景 ──────────────────────────────────────────────────────────────
+func _draw() -> void:
+	var vp := get_viewport_rect().size
+	draw_rect(Rect2(Vector2.ZERO, vp), C_BG)
+	draw_rect(Rect2(0, _ground_y, vp.x, vp.y - _ground_y), C_GROUND)
+	draw_line(Vector2(0, _ground_y), Vector2(vp.x, _ground_y), Color(0.3, 0.3, 0.38), 2.0)
+
+
+# ── 退回色塊工具 ─────────────────────────────────────────────────────────────
+func _bone(n: String, parent, pos: Vector2) -> Bone2D:
+	var b := Bone2D.new()
+	b.name = n
+	b.position = pos
+	b.set_autocalculate_length_and_angle(false)
+	if parent != null:
+		parent.add_child(b)
+		b.set_rest(b.transform)
+	return b
+
+
+func _capsule(length: float, width: float, color: Color,
+		up: bool = false, off: Vector2 = Vector2.ZERO, rot: float = 0.0) -> Polygon2D:
+	var r := width * 0.5
+	var pts := PackedVector2Array()
+	var seg := 8
+	pts.append(Vector2(r, 0)) ; pts.append(Vector2(r, length))
+	for i in range(1, seg + 1):
+		var a := PI * float(i) / seg
+		pts.append(Vector2(cos(a) * r, length + sin(a) * r))
+	pts.append(Vector2(-r, 0))
+	for i in range(1, seg + 1):
+		var a := PI + PI * float(i) / seg
+		pts.append(Vector2(cos(a) * r, sin(a) * r))
+	if up:
+		for i in pts.size():
+			pts[i] = Vector2(pts[i].x, -pts[i].y)
+	var p := Polygon2D.new()
+	p.polygon = pts ; p.color = color ; p.position = off ; p.rotation = rot
+	return p
+
+
+func _circle(radius: float, color: Color, off: Vector2 = Vector2.ZERO) -> Polygon2D:
+	var pts := PackedVector2Array()
+	for i in 16:
+		var a := TAU * float(i) / 16.0
+		pts.append(Vector2(cos(a), sin(a)) * radius)
+	var p := Polygon2D.new()
+	p.polygon = pts ; p.color = color ; p.position = off
+	return p
+
+
+func _rounded_rect(w: float, h: float, color: Color, off: Vector2) -> Polygon2D:
+	var hw := w * 0.5 ; var hh := h * 0.5
+	var p := Polygon2D.new()
+	p.polygon = PackedVector2Array([
+		Vector2(-hw, -hh + 4), Vector2(-hw + 4, -hh), Vector2(hw - 4, -hh), Vector2(hw, -hh + 4),
+		Vector2(hw, hh - 4), Vector2(hw - 4, hh), Vector2(-hw + 4, hh), Vector2(-hw, hh - 4)])
+	p.color = color ; p.position = off
+	return p
+
+
+func _boot(front: bool, color: Color) -> Polygon2D:
+	if front:
+		return _capsule(14, 14, color)   # 正面：短靴朝下（朝鏡頭）
+	return _capsule(20, 13, color, false, Vector2(8, -2), PI * 0.5)   # 側面：朝 +x
+
+
+func _head_blob() -> Node2D:
+	var n := Node2D.new()
+	n.add_child(_circle(17, C_SKIN, Vector2(0, -13)))
+	n.add_child(_circle(10, C_TUNIC, Vector2(2, -27)))   # 髮/帽
+	return n
+
+
+func _blade(length: float, width: float, color: Color) -> Node2D:
+	var n := Node2D.new()
+	n.add_child(_capsule(6, 6, C_WOOD))                  # 握把
+	var blade := _capsule(length, width, color)
+	blade.position = Vector2(0, 6)
+	n.add_child(blade)
+	return n
+
+
+func _torch_stick() -> Node2D:
+	var n := Node2D.new()
+	n.add_child(_capsule(TORCH_L, 7, C_WOOD, true))
+	n.add_child(_circle(6, Color(0.25, 0.18, 0.10), Vector2(0, -TORCH_L)))
+	return n
+
+
+func _make_flame() -> Polygon2D:
+	var p := Polygon2D.new()
+	p.polygon = PackedVector2Array([
+		Vector2(0, -22), Vector2(7, -12), Vector2(9, -2),
+		Vector2(5, 4), Vector2(-5, 4), Vector2(-9, -2), Vector2(-7, -12)])
+	p.color = C_FLAME
+	var core := Polygon2D.new()
+	core.polygon = PackedVector2Array([
+		Vector2(0, -14), Vector2(4, -6), Vector2(3, 2), Vector2(-3, 2), Vector2(-4, -6)])
+	core.color = C_FLAME_HOT
+	p.add_child(core)
+	return p

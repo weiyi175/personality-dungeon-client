@@ -1,0 +1,17 @@
+{
+    "terminal.integrated.profiles.windows": {
+        "WSL Ubuntu-venv": {
+            "path": "C:\\Windows\\System32\\wsl.exe",
+            "args": [
+                "-d",
+                "Ubuntu-22.04",
+                "--cd",
+                "/home/user/personality-dungeon",
+                "bash",
+                "-lc",
+                "source /home/user/personality-dungeon/venv/bin/activate; exec bash -l"
+            ]
+        }
+    },
+    "terminal.integrated.defaultProfile.windows": "WSL Ubuntu-venv"
+}

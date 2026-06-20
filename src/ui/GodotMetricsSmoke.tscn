@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/godot_metrics_smoke.gd" id="1_smoke"]
+
+[node name="GodotMetricsSmoke" type="Node"]
+script = ExtResource("1_smoke")

@@ -1,0 +1,60 @@
+[gd_scene format=3 uid="uid://bt2mw16xxv0ln"]
+
+[ext_resource type="PackedScene" uid="uid://bdcw1p8oy2jsc" path="res://src/ui/RadarChart.tscn" id="1_bnusb"]
+[ext_resource type="Script" uid="uid://b4xe7ixbrrco4" path="res://src/ui/DebugPanel.gd" id="1_mx3us"]
+
+[node name="DebugUi" type="Control" unique_id=1928382406]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MainHBox" type="HBoxContainer" parent="." unique_id=1348044512]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="RadarChart" parent="MainHBox" unique_id=1808586126 instance=ExtResource("1_bnusb")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DebugPanel" type="PanelContainer" parent="MainHBox" unique_id=1937546572]
+custom_minimum_size = Vector2(350, 600)
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("1_mx3us")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MainHBox/DebugPanel" unique_id=115166161]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label_Title" type="Label" parent="MainHBox/DebugPanel/VBoxContainer" unique_id=988292788]
+layout_mode = 2
+text = "--- v7 SBERT 人格推斷 ---"
+
+[node name="Label_Quote" type="Label" parent="MainHBox/DebugPanel/VBoxContainer" unique_id=1770604363]
+layout_mode = 2
+text = "輸入文字（1–20 字元）："
+
+[node name="QuoteInput" type="LineEdit" parent="MainHBox/DebugPanel/VBoxContainer" unique_id=149538244]
+layout_mode = 2
+placeholder_text = "例：我喜歡冒險挑戰"
+max_length = 20
+
+[node name="BtnApply" type="Button" parent="MainHBox/DebugPanel/VBoxContainer" unique_id=1033367204]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "API 推斷 →"
+
+[node name="HSeparator" type="HSeparator" parent="MainHBox/DebugPanel/VBoxContainer" unique_id=139701617]
+layout_mode = 2
+
+[node name="StatusLabel" type="Label" parent="MainHBox/DebugPanel/VBoxContainer" unique_id=784322863]
+auto_translate_mode = 2
+layout_mode = 2
+autowrap_mode = 3

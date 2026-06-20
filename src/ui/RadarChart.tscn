@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://bdcw1p8oy2jsc"]
+
+[ext_resource type="Script" uid="uid://bsb45pgykse16" path="res://src/ui/RadarChart.gd" id="1_is5f6"]
+
+[node name="RadarChart" type="Control" unique_id=1808586126]
+custom_minimum_size = Vector2(300, 300)
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_is5f6")
