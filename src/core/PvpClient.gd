@@ -5,7 +5,8 @@
 extends Node
 
 signal dungeons_received(data: Dictionary)     # GET /pvp/dungeons：{dungeons:[...], your_rank}
-signal challenge_result(result: Dictionary)    # POST /pvp/challenge：{win, explain, rank_delta, ...}
+signal challenge_result(result: Dictionary)    # POST /pvp/challenge：{win, explain, rank_delta, ticket_charged, balance, ...}
+signal insufficient_funds(message: String)     # 402：coin 不足以付門票（Increment 2）
 signal pvp_error(message: String)
 
 @export var api_base_url: String = ""
@@ -55,6 +56,14 @@ func _on_list_completed(result: int, code: int,
 
 func _on_challenge_completed(result: int, code: int,
 		_headers: PackedStringArray, body: PackedByteArray) -> void:
+	if result == HTTPRequest.RESULT_SUCCESS and code == 402:
+		# 餘額不足以付門票：把後端 detail 帶給 UI（門票未扣 / 已退）。
+		var ej := JSON.new()
+		var msg := "coin 不足以付門票"
+		if ej.parse(body.get_string_from_utf8()) == OK and ej.data is Dictionary:
+			msg = str(ej.data.get("detail", msg))
+		insufficient_funds.emit(msg)
+		return
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
 		pvp_error.emit("/pvp/challenge HTTP %d" % code)
 		return

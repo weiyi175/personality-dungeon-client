@@ -14,6 +14,9 @@ var _hint_label: Label
 var _result_label: Label
 var _list_box: VBoxContainer
 var _faction_btns: Dictionary = {}   # faction -> Button
+var _wallet: Node                    # WalletClient（Increment 2 經濟）
+var _wallet_label: Label
+var _ticket_cost: int = 0
 
 func _ready() -> void:
 	_build_ui()
@@ -22,8 +25,17 @@ func _ready() -> void:
 	add_child(_pvp)
 	_pvp.dungeons_received.connect(_on_dungeons)
 	_pvp.challenge_result.connect(_on_result)
+	_pvp.insufficient_funds.connect(_on_insufficient)
 	_pvp.pvp_error.connect(_on_error)
+
+	var wallet_script = load("res://src/core/WalletClient.gd")
+	_wallet = wallet_script.new()
+	add_child(_wallet)
+	_wallet.wallet_received.connect(_on_wallet)
+	_wallet.wallet_error.connect(_on_error)
+
 	_pvp.fetch_dungeons()
+	_wallet.fetch_wallet()
 
 func _build_ui() -> void:
 	var bg := ColorRect.new()
@@ -53,6 +65,13 @@ func _build_ui() -> void:
 	_rank_label.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0))
 	_rank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(_rank_label)
+
+	_wallet_label = Label.new()
+	_wallet_label.text = "💰 金幣：—"
+	_wallet_label.add_theme_font_size_override("font_size", 15)
+	_wallet_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+	_wallet_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(_wallet_label)
 
 	# 派系選擇
 	var pick_row := HBoxContainer.new()
@@ -150,13 +169,25 @@ func _on_result(result: Dictionary) -> void:
 	var delta: int = int(result.get("rank_delta", 0))
 	var explain: String = str(result.get("explain", ""))
 	var sign := "+" if delta >= 0 else ""
-	_result_label.text = "%s\n段位 %s%d → %d" % [
-		explain, sign, delta, int(result.get("your_rank", 0)),
+	var ticket: int = int(result.get("ticket_charged", 0))
+	var bal: int = int(result.get("balance", -1))
+	var econ := ("　🎫門票 -%d，餘 %d" % [ticket, bal]) if bal >= 0 else ""
+	_result_label.text = "%s\n段位 %s%d → %d%s" % [
+		explain, sign, delta, int(result.get("your_rank", 0)), econ,
 	]
 	_result_label.add_theme_color_override("font_color",
 		Color(0.4, 1.0, 0.6) if win else Color(1.0, 0.5, 0.45))
 	_rank_label.text = "你的段位：%d" % int(result.get("your_rank", 0))
 	_pvp.fetch_dungeons()   # 刷新清單/段位
+	_wallet.fetch_wallet()  # 刷新餘額（門票已扣）
+
+func _on_wallet(state: Dictionary) -> void:
+	_ticket_cost = int(state.get("ticket_cost", 0))
+	_wallet_label.text = "💰 金幣：%d　（挑戰門票 %d）" % [int(state.get("balance", 0)), _ticket_cost]
+
+func _on_insufficient(message: String) -> void:
+	_result_label.text = "金幣不足，無法挑戰：%s" % message
+	_result_label.add_theme_color_override("font_color", Color(1.0, 0.8, 0.3))
 
 func _on_error(message: String) -> void:
 	_result_label.text = "錯誤：%s" % message
