@@ -24,8 +24,11 @@ func _ready() -> void:
 	_http_snap.request_completed.connect(_on_snap_completed)
 
 # personality_9d: 原始 9D 人格（FEATURE_NAMES 順序，建議玩家遺言 SBERT 向量）。
+# seen_scarcity: author 前**實際顯示給玩家**的生態佔比快照 [aggressive, defensive, balanced]
+#   （乙 β-instrument 用；純記錄、不入評分）。未顯示稀缺則傳空陣列＝後端視同省略、退回 q_before 代理。
 func submit(personality_9d: Array, run_id: String = "",
-		session_id: String = "", outcome: Dictionary = {}) -> void:
+		session_id: String = "", outcome: Dictionary = {},
+		seen_scarcity: Array = []) -> void:
 	if personality_9d.size() != 9:
 		submit_failed.emit("personality_9d 長度需為 9（=%d）" % personality_9d.size())
 		return
@@ -34,6 +37,7 @@ func submit(personality_9d: Array, run_id: String = "",
 		"run_id": run_id,
 		"session_id": session_id,
 		"outcome": outcome,
+		"seen_scarcity": seen_scarcity,
 	}
 	var body := JSON.stringify(payload)
 	var headers := PackedStringArray(["Content-Type: application/json"])

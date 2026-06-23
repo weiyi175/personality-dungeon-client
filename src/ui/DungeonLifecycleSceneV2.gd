@@ -38,6 +38,9 @@ var _prev_state: int = -1
 var _ecology_client: Node = null
 var _last_rounds_survived: int = 0
 var _total_coins: int = 0   # 本局（整個受試者 run）累計金幣
+# 乙 β-instrument：author 前**實際顯示**給玩家的生態佔比 [agg, def, bal]（提示有顯示才填，否則空）。
+# 死亡 submit 時帶上 → 後端用人真正看到的稀缺重建 advantage（升級 β 為絕對 g*(β) 刻度，R6）。
+var _seen_scarcity: Array = []
 # 存活回合 → 金幣（獨立來源，不折進生態 score／brackets）。2026-06-20 修：原本存活只加進
 # 顯示分數、對金幣零貢獻；改真金幣 k=0.3（200 回合 +60，刻意次要於生態多樣性誘因）。
 const SURVIVAL_COIN_RATE := 0.3
@@ -308,6 +311,8 @@ func _on_state_changed(new_state: int) -> void:
 			if wp and wp.has_method("set_priming"):
 				wp.set_priming(_priming_text_for_cycle())
 			# 開局拉生態稀缺型 → snapshot 回來時 _on_ecology_snapshot 填提示（誘因閉環）。
+			# 先清 seen_scarcity：snapshot 失敗/未顯示時不殘留上一輪的快照（β 記錄要誠實）。
+			_seen_scarcity = []
 			if _ecology_client:
 				_ecology_client.fetch_snapshot()
 	_prev_state = new_state
@@ -330,6 +335,15 @@ func _on_ecology_snapshot(snap: Dictionary) -> void:
 	if n < 10 or weights.is_empty():
 		wp.set_scarcity("")
 		return
+	# 乙：記下玩家**實際看到**的生態佔比（提示顯示時才填；ARCHETYPES 序 [agg,def,bal]，
+	# 與後端 β-instrument 對齊）。死亡 submit 帶上 → 升級 β 為絕對 g*(β) 刻度。
+	var props: Dictionary = snap.get("proportions", {})
+	if props.has("aggressive") and props.has("defensive") and props.has("balanced"):
+		_seen_scarcity = [
+			float(props["aggressive"]),
+			float(props["defensive"]),
+			float(props["balanced"]),
+		]
 	var scarce := ""
 	var best := -1.0e30
 	for k in weights:
@@ -435,7 +449,7 @@ func _on_collapse_triggered(stats: Dictionary) -> void:
 				"max_proximity": float(stats.get("max_proximity", 0.0)),
 				"rounds_survived": _last_rounds_survived,
 				"cycle": int(stats.get("cycle", 0)),
-			})
+			}, _seen_scarcity)
 
 func _on_ecology_scored(result: Dictionary) -> void:
 	var eco_coins: int = int(result.get("coins", 0))
