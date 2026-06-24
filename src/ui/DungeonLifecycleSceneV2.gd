@@ -86,7 +86,19 @@ func _ready() -> void:
 	_ecology_client.submit_failed.connect(_on_ecology_failed)
 	_ecology_client.snapshot_received.connect(_on_ecology_snapshot)
 
+	_add_home_button()
 	_controller.start()
+
+# 「← 回主頁」鍵：切回 MainMenuScene。頂層、高 z、永遠可見（不被 HUD 蓋）。
+func _add_home_button() -> void:
+	var btn := Button.new()
+	btn.text = "← 回主頁"
+	btn.add_theme_font_size_override("font_size", 16)
+	btn.position = Vector2(12, 12)
+	btn.z_index = 100
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://src/ui/MainMenuScene.tscn"))
+	add_child(btn)
 
 # 受試者代碼欄（naive vs 實驗者的權威判別子）。預設 "dev"；實驗者試玩永遠留 dev，naive 受試者
 # 由實驗者在交出前填入分配代碼（P01…）。僅第 1 週期 will screen 顯示（run-level，不可中途改）。

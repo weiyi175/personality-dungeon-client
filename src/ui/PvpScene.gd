@@ -17,6 +17,12 @@ var _faction_btns: Dictionary = {}   # faction -> Button
 var _wallet: Node                    # WalletClient（Increment 2 經濟）
 var _wallet_label: Label
 var _ticket_cost: int = 0
+# Increment 3：你自有的地牢（部署 + 防禦 sink + 迎戰來犯）
+var _deploy_btns: Dictionary = {}    # faction -> Button
+var _your_dungeon_label: Label
+var _defense_btn: Button
+var _player_dungeon_id: String = ""
+var _defense_level: int = 0
 
 func _ready() -> void:
 	_build_ui()
@@ -26,6 +32,9 @@ func _ready() -> void:
 	_pvp.dungeons_received.connect(_on_dungeons)
 	_pvp.challenge_result.connect(_on_result)
 	_pvp.insufficient_funds.connect(_on_insufficient)
+	_pvp.deployed.connect(_on_deployed)
+	_pvp.defense_upgraded.connect(_on_defense_upgraded)
+	_pvp.raid_result.connect(_on_raid_result)
 	_pvp.pvp_error.connect(_on_error)
 
 	var wallet_script = load("res://src/core/WalletClient.gd")
@@ -36,6 +45,19 @@ func _ready() -> void:
 
 	_pvp.fetch_dungeons()
 	_wallet.fetch_wallet()
+
+	_add_home_button()
+
+# 「← 回主頁」鍵：切回 MainMenuScene。頂層、高 z。
+func _add_home_button() -> void:
+	var btn := Button.new()
+	btn.text = "← 回主頁"
+	btn.add_theme_font_size_override("font_size", 16)
+	btn.position = Vector2(12, 12)
+	btn.z_index = 100
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://src/ui/MainMenuScene.tscn"))
+	add_child(btn)
 
 func _build_ui() -> void:
 	var bg := ColorRect.new()
@@ -72,6 +94,36 @@ func _build_ui() -> void:
 	_wallet_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
 	_wallet_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(_wallet_label)
+
+	# ── 你的地牢（Increment 3：部署 + 防禦 sink）──
+	var deploy_row := HBoxContainer.new()
+	deploy_row.add_theme_constant_override("separation", 8)
+	deploy_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_child(deploy_row)
+	var deploy_label := Label.new()
+	deploy_label.text = "你的地牢部署："
+	deploy_label.add_theme_font_size_override("font_size", 14)
+	deploy_row.add_child(deploy_label)
+	for f in FACTIONS:
+		var b := Button.new()
+		b.text = "  %s  " % FACTION_ZH[f]
+		b.add_theme_font_size_override("font_size", 14)
+		b.pressed.connect(_on_deploy_pick.bind(f))
+		deploy_row.add_child(b)
+		_deploy_btns[f] = b
+	_defense_btn = Button.new()
+	_defense_btn.text = "🛡升級防禦"
+	_defense_btn.add_theme_font_size_override("font_size", 14)
+	_defense_btn.disabled = true
+	_defense_btn.pressed.connect(_on_defense_pressed)
+	deploy_row.add_child(_defense_btn)
+
+	_your_dungeon_label = Label.new()
+	_your_dungeon_label.text = "（尚未部署你的地牢——部署後可被來犯、可升級防禦）"
+	_your_dungeon_label.add_theme_font_size_override("font_size", 12)
+	_your_dungeon_label.add_theme_color_override("font_color", Color(0.7, 0.9, 0.8))
+	_your_dungeon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(_your_dungeon_label)
 
 	# 派系選擇
 	var pick_row := HBoxContainer.new()
@@ -124,38 +176,61 @@ func _on_pick_faction(f: String) -> void:
 func _refresh_faction_buttons() -> void:
 	for f in _faction_btns:
 		var b: Button = _faction_btns[f]
-		var on := (f == _selected_faction)
+		var on: bool = (f == _selected_faction)
 		b.add_theme_color_override("font_color",
 			Color(0.3, 1.0, 0.6) if on else Color(0.7, 0.7, 0.7))
 		b.text = ("▶ %s ◀" % FACTION_ZH[f]) if on else "  %s  " % FACTION_ZH[f]
 
 func _on_dungeons(data: Dictionary) -> void:
 	_rank_label.text = "你的段位：%d" % int(data.get("your_rank", 0))
+	_player_dungeon_id = str(data.get("player_dungeon_id", ""))
 	for c in _list_box.get_children():
 		c.queue_free()
 	for d in data.get("dungeons", []):
+		if bool(d.get("is_player", false)):
+			_defense_level = int(d.get("defense_level", 0))
+			_refresh_your_dungeon(str(d.get("deployed_zh", "?")))
 		_list_box.add_child(_make_dungeon_row(d))
+	_defense_btn.disabled = _player_dungeon_id.is_empty()
 
 func _make_dungeon_row(d: Dictionary) -> Control:
 	var panel := PanelContainer.new()
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	panel.add_child(row)
+	var did := str(d.get("id", ""))
+	var is_player: bool = bool(d.get("is_player", false))
 
 	var info := Label.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_font_size_override("font_size", 13)
+	if is_player:
+		info.text = "🛡 你的地牢　部署：%s　防禦 Lv%d　段位 %d" % [
+			str(d.get("deployed_zh", "?")), int(d.get("defense_level", 0)), int(d.get("rank", 0)),
+		]
+		info.add_theme_color_override("font_color", Color(0.6, 0.9, 0.8))
+		row.add_child(info)
+		return panel        # 自己的地牢不放挑戰/迎戰鈕
+
 	info.text = "🏰 %s　部署：%s　（帶「%s」來剋它）　段位 %d" % [
 		str(d.get("owner", "?")), str(d.get("deployed_zh", "?")),
 		str(d.get("counter_zh", "?")), int(d.get("rank", 0)),
 	]
-	info.add_theme_font_size_override("font_size", 13)
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(info)
 
 	var btn := Button.new()
 	btn.text = "  挑戰  "
 	btn.add_theme_font_size_override("font_size", 13)
-	btn.pressed.connect(_on_challenge.bind(str(d.get("id", ""))))
+	btn.pressed.connect(_on_challenge.bind(did))
 	row.add_child(btn)
+
+	# 迎戰來犯：讓這座 NPC 地牢來攻你（你當防守方，需先部署）。
+	var raid_btn := Button.new()
+	raid_btn.text = " 迎戰來犯 "
+	raid_btn.add_theme_font_size_override("font_size", 13)
+	raid_btn.disabled = _player_dungeon_id.is_empty()
+	raid_btn.pressed.connect(_on_raid_pressed.bind(did))
+	row.add_child(raid_btn)
 	return panel
 
 func _on_challenge(dungeon_id: String) -> void:
@@ -186,8 +261,58 @@ func _on_wallet(state: Dictionary) -> void:
 	_wallet_label.text = "💰 金幣：%d　（挑戰門票 %d）" % [int(state.get("balance", 0)), _ticket_cost]
 
 func _on_insufficient(message: String) -> void:
-	_result_label.text = "金幣不足，無法挑戰：%s" % message
+	_result_label.text = "金幣不足：%s" % message
 	_result_label.add_theme_color_override("font_color", Color(1.0, 0.8, 0.3))
+
+# ── Increment 3 互動：部署 / 防禦 / 迎戰 ───────────────────────────────────────
+func _on_deploy_pick(f: String) -> void:
+	_pvp.deploy(f)
+
+func _on_defense_pressed() -> void:
+	if _player_dungeon_id.is_empty():
+		_result_label.text = "先部署你的地牢，才能升級防禦。"
+		return
+	_pvp.upgrade_defense()
+
+func _on_raid_pressed(raider_id: String) -> void:
+	if _player_dungeon_id.is_empty():
+		_result_label.text = "先部署你的地牢，才能迎戰來犯。"
+		return
+	_result_label.text = "迎戰中…"
+	_pvp.raid(raider_id)
+
+func _on_deployed(data: Dictionary) -> void:
+	_player_dungeon_id = str(data.get("dungeon_id", ""))
+	_defense_level = int(data.get("defense_level", 0))
+	_refresh_your_dungeon(FACTION_ZH.get(str(data.get("deployed_faction", "")), "?"))
+	_defense_btn.disabled = false
+	_pvp.fetch_dungeons()
+
+func _on_defense_upgraded(data: Dictionary) -> void:
+	_defense_level = int(data.get("defense_level", 0))
+	_result_label.text = "🛡防禦升到 Lv%d（扣 %d 金，餘 %d）" % [
+		_defense_level, int(data.get("coin_charged", 0)), int(data.get("balance", 0)),
+	]
+	_result_label.add_theme_color_override("font_color", Color(0.5, 0.9, 1.0))
+	_pvp.fetch_dungeons()
+	_wallet.fetch_wallet()
+
+func _on_raid_result(data: Dictionary) -> void:
+	var held: bool = bool(data.get("held", false))
+	var delta: int = int(data.get("rank_delta", 0))
+	var sign := "+" if delta >= 0 else ""
+	_result_label.text = "%s\n段位 %s%d → %d" % [
+		str(data.get("explain", "")), sign, delta, int(data.get("your_rank", 0)),
+	]
+	_result_label.add_theme_color_override("font_color",
+		Color(0.4, 1.0, 0.6) if held else Color(1.0, 0.5, 0.45))
+	_rank_label.text = "你的段位：%d" % int(data.get("your_rank", 0))
+	_pvp.fetch_dungeons()
+
+func _refresh_your_dungeon(deployed_zh: String) -> void:
+	_your_dungeon_label.text = "你的地牢：部署「%s」　防禦 Lv%d　（可被來犯；升級防禦減少失守損失）" % [
+		deployed_zh, _defense_level,
+	]
 
 func _on_error(message: String) -> void:
 	_result_label.text = "錯誤：%s" % message
