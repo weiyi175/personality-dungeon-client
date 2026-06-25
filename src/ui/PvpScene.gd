@@ -52,7 +52,7 @@ func _ready() -> void:
 func _add_home_button() -> void:
 	var btn := Button.new()
 	btn.text = "← 回主頁"
-	btn.add_theme_font_size_override("font_size", 16)
+	btn.add_theme_font_size_override("font_size", 32)
 	btn.position = Vector2(12, 12)
 	btn.z_index = 100
 	btn.focus_mode = Control.FOCUS_NONE
@@ -75,22 +75,22 @@ func _build_ui() -> void:
 	center.add_child(vbox)
 
 	var title := Label.new()
-	title.text = "⚔ 地牢挑戰"
-	title.add_theme_font_size_override("font_size", 24)
+	title.text = "vs 地牢挑戰"
+	title.add_theme_font_size_override("font_size", 40)
 	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.5))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(title)
 
 	_rank_label = Label.new()
 	_rank_label.text = "你的段位：—"
-	_rank_label.add_theme_font_size_override("font_size", 15)
+	_rank_label.add_theme_font_size_override("font_size", 31)
 	_rank_label.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0))
 	_rank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(_rank_label)
 
 	_wallet_label = Label.new()
-	_wallet_label.text = "💰 金幣：—"
-	_wallet_label.add_theme_font_size_override("font_size", 15)
+	_wallet_label.text = "金幣：—"
+	_wallet_label.add_theme_font_size_override("font_size", 31)
 	_wallet_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
 	_wallet_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(_wallet_label)
@@ -102,25 +102,25 @@ func _build_ui() -> void:
 	vbox.add_child(deploy_row)
 	var deploy_label := Label.new()
 	deploy_label.text = "你的地牢部署："
-	deploy_label.add_theme_font_size_override("font_size", 14)
+	deploy_label.add_theme_font_size_override("font_size", 30)
 	deploy_row.add_child(deploy_label)
 	for f in FACTIONS:
 		var b := Button.new()
 		b.text = "  %s  " % FACTION_ZH[f]
-		b.add_theme_font_size_override("font_size", 14)
+		b.add_theme_font_size_override("font_size", 30)
 		b.pressed.connect(_on_deploy_pick.bind(f))
 		deploy_row.add_child(b)
 		_deploy_btns[f] = b
 	_defense_btn = Button.new()
-	_defense_btn.text = "🛡升級防禦"
-	_defense_btn.add_theme_font_size_override("font_size", 14)
+	_defense_btn.text = "升級防禦"
+	_defense_btn.add_theme_font_size_override("font_size", 30)
 	_defense_btn.disabled = true
 	_defense_btn.pressed.connect(_on_defense_pressed)
 	deploy_row.add_child(_defense_btn)
 
 	_your_dungeon_label = Label.new()
 	_your_dungeon_label.text = "（尚未部署你的地牢——部署後可被來犯、可升級防禦）"
-	_your_dungeon_label.add_theme_font_size_override("font_size", 12)
+	_your_dungeon_label.add_theme_font_size_override("font_size", 28)
 	_your_dungeon_label.add_theme_color_override("font_color", Color(0.7, 0.9, 0.8))
 	_your_dungeon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(_your_dungeon_label)
@@ -132,12 +132,12 @@ func _build_ui() -> void:
 	vbox.add_child(pick_row)
 	var pick_label := Label.new()
 	pick_label.text = "你的派系："
-	pick_label.add_theme_font_size_override("font_size", 14)
+	pick_label.add_theme_font_size_override("font_size", 30)
 	pick_row.add_child(pick_label)
 	for f in FACTIONS:
 		var b := Button.new()
 		b.text = "  %s  " % FACTION_ZH[f]
-		b.add_theme_font_size_override("font_size", 14)
+		b.add_theme_font_size_override("font_size", 30)
 		b.pressed.connect(_on_pick_faction.bind(f))
 		pick_row.add_child(b)
 		_faction_btns[f] = b
@@ -145,7 +145,7 @@ func _build_ui() -> void:
 
 	_hint_label = Label.new()
 	_hint_label.text = "選你的派系 → 挑一座地牢攻打（帶剋制它部署的派系才會贏）"
-	_hint_label.add_theme_font_size_override("font_size", 12)
+	_hint_label.add_theme_font_size_override("font_size", 28)
 	_hint_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.7))
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(_hint_label)
@@ -162,7 +162,7 @@ func _build_ui() -> void:
 
 	_result_label = Label.new()
 	_result_label.text = ""
-	_result_label.add_theme_font_size_override("font_size", 16)
+	_result_label.add_theme_font_size_override("font_size", 32)
 	_result_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_result_label.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_result_label.custom_minimum_size = Vector2(540, 0)
@@ -179,7 +179,7 @@ func _refresh_faction_buttons() -> void:
 		var on: bool = (f == _selected_faction)
 		b.add_theme_color_override("font_color",
 			Color(0.3, 1.0, 0.6) if on else Color(0.7, 0.7, 0.7))
-		b.text = ("▶ %s ◀" % FACTION_ZH[f]) if on else "  %s  " % FACTION_ZH[f]
+		b.text = ("> %s <" % FACTION_ZH[f]) if on else "  %s  " % FACTION_ZH[f]
 
 func _on_dungeons(data: Dictionary) -> void:
 	_rank_label.text = "你的段位：%d" % int(data.get("your_rank", 0))
@@ -203,16 +203,16 @@ func _make_dungeon_row(d: Dictionary) -> Control:
 
 	var info := Label.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_font_size_override("font_size", 13)
+	info.add_theme_font_size_override("font_size", 29)
 	if is_player:
-		info.text = "🛡 你的地牢　部署：%s　防禦 Lv%d　段位 %d" % [
+		info.text = "你的地牢　部署：%s　防禦 Lv%d　段位 %d" % [
 			str(d.get("deployed_zh", "?")), int(d.get("defense_level", 0)), int(d.get("rank", 0)),
 		]
 		info.add_theme_color_override("font_color", Color(0.6, 0.9, 0.8))
 		row.add_child(info)
 		return panel        # 自己的地牢不放挑戰/迎戰鈕
 
-	info.text = "🏰 %s　部署：%s　（帶「%s」來剋它）　段位 %d" % [
+	info.text = "%s　部署：%s　（帶「%s」來剋它）　段位 %d" % [
 		str(d.get("owner", "?")), str(d.get("deployed_zh", "?")),
 		str(d.get("counter_zh", "?")), int(d.get("rank", 0)),
 	]
@@ -220,14 +220,14 @@ func _make_dungeon_row(d: Dictionary) -> Control:
 
 	var btn := Button.new()
 	btn.text = "  挑戰  "
-	btn.add_theme_font_size_override("font_size", 13)
+	btn.add_theme_font_size_override("font_size", 29)
 	btn.pressed.connect(_on_challenge.bind(did))
 	row.add_child(btn)
 
 	# 迎戰來犯：讓這座 NPC 地牢來攻你（你當防守方，需先部署）。
 	var raid_btn := Button.new()
 	raid_btn.text = " 迎戰來犯 "
-	raid_btn.add_theme_font_size_override("font_size", 13)
+	raid_btn.add_theme_font_size_override("font_size", 29)
 	raid_btn.disabled = _player_dungeon_id.is_empty()
 	raid_btn.pressed.connect(_on_raid_pressed.bind(did))
 	row.add_child(raid_btn)
@@ -246,7 +246,7 @@ func _on_result(result: Dictionary) -> void:
 	var sign := "+" if delta >= 0 else ""
 	var ticket: int = int(result.get("ticket_charged", 0))
 	var bal: int = int(result.get("balance", -1))
-	var econ := ("　🎫門票 -%d，餘 %d" % [ticket, bal]) if bal >= 0 else ""
+	var econ := ("　門票 -%d，餘 %d" % [ticket, bal]) if bal >= 0 else ""
 	_result_label.text = "%s\n段位 %s%d → %d%s" % [
 		explain, sign, delta, int(result.get("your_rank", 0)), econ,
 	]
@@ -258,7 +258,7 @@ func _on_result(result: Dictionary) -> void:
 
 func _on_wallet(state: Dictionary) -> void:
 	_ticket_cost = int(state.get("ticket_cost", 0))
-	_wallet_label.text = "💰 金幣：%d　（挑戰門票 %d）" % [int(state.get("balance", 0)), _ticket_cost]
+	_wallet_label.text = "金幣：%d　（挑戰門票 %d）" % [int(state.get("balance", 0)), _ticket_cost]
 
 func _on_insufficient(message: String) -> void:
 	_result_label.text = "金幣不足：%s" % message
@@ -290,7 +290,7 @@ func _on_deployed(data: Dictionary) -> void:
 
 func _on_defense_upgraded(data: Dictionary) -> void:
 	_defense_level = int(data.get("defense_level", 0))
-	_result_label.text = "🛡防禦升到 Lv%d（扣 %d 金，餘 %d）" % [
+	_result_label.text = "防禦升到 Lv%d（扣 %d 金，餘 %d）" % [
 		_defense_level, int(data.get("coin_charged", 0)), int(data.get("balance", 0)),
 	]
 	_result_label.add_theme_color_override("font_color", Color(0.5, 0.9, 1.0))

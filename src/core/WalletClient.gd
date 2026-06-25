@@ -17,9 +17,11 @@ func _ready() -> void:
 	if api_base_url.is_empty():
 		api_base_url = AppConfig.API_BASE_URL
 	_http_get = HTTPRequest.new()
+	_http_get.accept_gzip = false  # Cloudflare gzip 透過 tunnel 會讓 Godot web HTTPRequest 200 卻 result!=SUCCESS
 	add_child(_http_get)
 	_http_get.request_completed.connect(_on_get_completed)
 	_http_credit = HTTPRequest.new()
+	_http_credit.accept_gzip = false  # Cloudflare gzip 透過 tunnel 會讓 Godot web HTTPRequest 200 卻 result!=SUCCESS
 	add_child(_http_credit)
 	_http_credit.request_completed.connect(_on_credit_completed)
 
@@ -29,7 +31,8 @@ func fetch_wallet() -> void:
 	if err != OK:
 		wallet_error.emit("/wallet 請求啟動失敗 code=%d" % err)
 
-# 存活幣（archetype-agnostic source）由前端 credit；amount 為本場存活換算的 coins。
+# ! DEPRECATED（2026-06-23）：存活幣現為**後端權威 credit**——/ecology/submit 依 outcome.rounds_survived
+# 自動發放（雙經濟 Loop α）。前端**勿**再呼叫此函式，否則與後端雙重入帳。保留僅作手動補幣/admin 用途。
 func credit_survival(amount: int, note: String = "") -> void:
 	var payload := {"source": "survival", "amount": amount, "note": note}
 	var body := JSON.stringify(payload)

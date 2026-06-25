@@ -24,9 +24,24 @@ EventSequencePlayer="*res://src/core/EventSequencePlayer.gd"
 PlayerTestSessionClient="*res://src/core/PlayerTestSessionClient.gd"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 
+[display]
+
+; Tier 1 視窗自適應：固定設計解析度 1280×720 + canvas_items 等比縮放 + keep（不變形，
+; 長寬比不合補黑邊）。→ get_viewport_rect() 永遠回 1280×720（定值），原本一次性
+; viewport 相對定位的元件自動變穩，飄移消失。非 16:9（iPad/直立）會有黑邊。
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+window/dpi/allow_hidpi=false
+
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg")
+
+[gui]
+
+theme/custom_font="res://assets/fonts/kaiu.ttf"
 
 [physics]
 
@@ -37,3 +52,5 @@ enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg")
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_s3tc_bptc=true
+textures/vram_compression/import_etc2_astc=true

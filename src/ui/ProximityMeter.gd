@@ -171,7 +171,7 @@ func _build_ui() -> void:
 
 	# CRITICAL 標籤（隱藏直到 is_critical）
 	_critical_label = Label.new()
-	_critical_label.text = "⚡ CRITICAL"
+	_critical_label.text = " CRITICAL"
 	_critical_label.add_theme_font_size_override("font_size", label_font_size)
 	_critical_label.add_theme_color_override("font_color", Color(1.0, 0.3, 0.3))
 	_critical_label.position = Vector2(160, 50)

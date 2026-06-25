@@ -63,6 +63,7 @@ func _ready() -> void:
 	if api_base_url.is_empty():
 		api_base_url = AppConfig.API_BASE_URL
 	_http_life = HTTPRequest.new()
+	_http_life.accept_gzip = false  # Cloudflare gzip 透過 tunnel 會讓 Godot web HTTPRequest 200 卻 result!=SUCCESS
 	add_child(_http_life)
 	_http_life.request_completed.connect(_on_life_completed)
 
@@ -211,6 +212,7 @@ func _post(http: HTTPRequest, path: String, payload: Dictionary) -> void:
 # 每次建新的 HTTPRequest，完成後自動釋放，避免並發 ERR_BUSY。
 func _post_step(path: String, payload: Dictionary) -> void:
 	var http := HTTPRequest.new()
+	http.accept_gzip = false  # Cloudflare gzip 透過 tunnel 會讓 Godot web HTTPRequest 200 卻 result!=SUCCESS
 	add_child(http)
 	var full_path := path
 	http.request_completed.connect(

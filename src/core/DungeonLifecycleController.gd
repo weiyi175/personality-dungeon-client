@@ -67,7 +67,7 @@ var _cycle_count: int = 0             # 已完成的週期數（0-based）
 var _session_id: String = ""
 var _round_count: int = 0
 var _will_personality: Array = []     # 9D Space-A from SBERT（已縮放）
-var _will_recklessness: float = 0.5   # 遺言魯莽度 R ∈ [0,1]（衝動/隨機/好奇 vs 求穩/趨避/耐力）
+var _will_recklessness: float = 0.5   # 遺言魯莽度 R  in  [0,1]（衝動/隨機/好奇 vs 求穩/趨避/耐力）
 var _will_intensity: float = 1.0      # 事件強度（intensity_scale），由 R 映射
 var _will_cadence: int = APPLY_EVENT_EVERY_DEFAULT  # 事件節奏（每 N 回合），由 R 映射
 var _last_proximity: float = 0.0
@@ -196,7 +196,7 @@ func _reset_cycle_stats() -> void:
 func _apply_sub_critical(vector: Array, headroom: float) -> Array:
 	# 1. 計算 SBERT 相對 BASELINE 的方向向量
 	# 2. 正規化後縮放到 headroom × EPSILON_C_APP 的固定 L2 距離
-	# 這樣初始接近度 ≈ headroom，不受 SBERT 值域影響
+	# 這樣初始接近度 ~ headroom，不受 SBERT 值域影響
 	var n: int = min(vector.size(), BASELINE_ATTRACTOR.size())
 	var offset: Array = []
 	var norm_sq: float = 0.0
@@ -213,7 +213,7 @@ func _apply_sub_critical(vector: Array, headroom: float) -> Array:
 		result.append(BASELINE_ATTRACTOR[i] + offset[i] * scale)
 	return result
 
-# 由 SBERT 人格算出「魯莽度」R∈[0,1]：衝動+隨機+好奇 vs 風險趨避+求穩+耐力。
+# 由 SBERT 人格算出「魯莽度」R in [0,1]：衝動+隨機+好奇 vs 風險趨避+求穩+耐力。
 # 注意：起始接近度（距 baseline 距離）對所有遺言幾乎相同（SBERT 值域所限），
 # 故「命運差異」改由事件強度/節奏承載，而非起始 proximity。
 func _compute_recklessness(vector: Array) -> float:

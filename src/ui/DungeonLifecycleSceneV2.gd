@@ -106,7 +106,7 @@ func _add_home_button() -> void:
 func _build_participant_field() -> void:
 	_participant_box = PanelContainer.new()
 	_participant_box.anchor_left = 0.0 ; _participant_box.anchor_top = 0.0
-	_participant_box.offset_left = 16.0 ; _participant_box.offset_top = 16.0
+	_participant_box.offset_left = 16.0 ; _participant_box.offset_top = 36.0
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.06, 0.05, 0.10, 0.85)
 	sb.set_corner_radius_all(6)
@@ -119,7 +119,7 @@ func _build_participant_field() -> void:
 
 	var lbl := Label.new()
 	lbl.text = "受試者代碼"
-	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_font_size_override("font_size", 33)
 	lbl.add_theme_color_override("font_color", Color(0.8, 0.78, 0.92))
 	hb.add_child(lbl)
 
@@ -270,7 +270,7 @@ func _build_choice_modal() -> void:
 	_choice_modal.standalone = false   # 不建觸發按鈕/不自建 client；由本場景餵資料
 	_choice_modal.auto_preview = false
 	_choice_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_choice_modal.z_index = 100        # 蓋在 HUD（20）與角色（≤7）之上
+	_choice_modal.z_index = 100        # 蓋在 HUD（20）與角色（<=7）之上
 	# 加到 GameScreen（非 HUD），確保蒙版覆蓋整個遊戲畫面
 	_game_screen.add_child(_choice_modal)
 	_choice_modal.modal_closed.connect(_on_modal_closed)
@@ -337,7 +337,7 @@ func _priming_text_for_cycle() -> String:
 	return _PRIMING_FRESH
 
 # 生態稀缺型提示：snapshot 回來後挑 argmax(weight)（＝被獎勵的型，與結算一致；
-# neg-freq 下≈最稀缺）→ 開局顯示「寫成它更高分」+ flavor 導向。生態未成形（n<10）則隱藏。
+# neg-freq 下~最稀缺）→ 開局顯示「寫成它更高分」+ flavor 導向。生態未成形（n<10）則隱藏。
 func _on_ecology_snapshot(snap: Dictionary) -> void:
 	var wp = _get_will_panel()
 	if wp == null or not wp.has_method("set_scarcity"):
@@ -368,11 +368,11 @@ func _on_ecology_snapshot(snap: Dictionary) -> void:
 func _scarcity_copy(arch: String) -> String:
 	match arch:
 		"aggressive":
-			return "⟡ 本週期稀缺：攻擊型人格 — 選它，分數與金幣更高\n　想成為它：寫下衝動而果敢的遺言"
+			return " 本週期稀缺：攻擊型人格 — 選它，分數與金幣更高\n　想成為它：寫下衝動而果敢的遺言"
 		"defensive":
-			return "⟡ 本週期稀缺：防守型人格 — 選它，分數與金幣更高\n　想成為它：寫下謹慎而堅忍的遺言"
+			return " 本週期稀缺：防守型人格 — 選它，分數與金幣更高\n　想成為它：寫下謹慎而堅忍的遺言"
 		"balanced":
-			return "⟡ 本週期稀缺：平衡型人格 — 選它，分數與金幣更高\n　想成為它：寫下嚮往與好奇的遺言 — 樂觀探索，而非平淡折衷"
+			return " 本週期稀缺：平衡型人格 — 選它，分數與金幣更高\n　想成為它：寫下嚮往與好奇的遺言 — 樂觀探索，而非平淡折衷"
 		_:
 			return ""
 
@@ -404,7 +404,7 @@ func _on_snapshot_updated(snapshot: Dictionary) -> void:
 
 func _on_apply_event_logged(round_num: int, prox_before: float, prox_after: float) -> void:
 	# 人格事件：右側飄字，角色不停步（維持流動感）
-	_spawn_toast("⚡ 人格波動 · 回合 %d\n接近度 %.0f%% → %.0f%%" % [
+	_spawn_toast(" 人格波動 · 回合 %d\n接近度 %.0f%% → %.0f%%" % [
 		round_num, prox_before * 100.0, prox_after * 100.0
 	])
 	if is_instance_valid(_task_label):
@@ -477,11 +477,11 @@ func _on_test_session_ended(summary: Dictionary) -> void:
 	var n_steps: int = int(summary.get("n_steps", 0))
 	var max_prox: float = float(summary.get("max_proximity", 0.0))
 	_collapse_screen.show_upload_status(
-		"✓ 資料已儲存（%d 步，峰值接近度 %.0f%%）" % [n_steps, max_prox * 100.0]
+		"O 資料已儲存（%d 步，峰值接近度 %.0f%%）" % [n_steps, max_prox * 100.0]
 	)
 
 func _on_test_error(message: String) -> void:
-	_collapse_screen.show_upload_status("⚠ 記錄失敗：%s" % message, false)
+	_collapse_screen.show_upload_status("! 記錄失敗：%s" % message, false)
 
 func _on_survey_requested() -> void:
 	_collapse_screen.visible = false

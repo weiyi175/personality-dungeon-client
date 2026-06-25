@@ -51,7 +51,7 @@ func _on_sequence_started(n_steps: int, target: String) -> void:
 		_fade_tween = null
 	modulate.a = 1.0
 
-	_title_label.text = "⚡ 人格事件觸發"
+	_title_label.text = " 人格事件觸發"
 
 	# 從 BifurcationController 讀取組別，轉為人類可讀的方向說明
 	var direction := "—"
@@ -144,7 +144,7 @@ func _build_ui() -> void:
 	_panel.add_child(vbox)
 
 	_title_label = Label.new()
-	_title_label.text = "⚡ 人格事件觸發"
+	_title_label.text = " 人格事件觸發"
 	_title_label.add_theme_font_size_override("font_size", 18)
 	_title_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	vbox.add_child(_title_label)

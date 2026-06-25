@@ -250,11 +250,11 @@ func _on_test_session_ended(summary: Dictionary) -> void:
 	var n_steps: int = int(summary.get("n_steps", 0))
 	var max_prox: float = float(summary.get("max_proximity", 0.0))
 	_collapse_screen.show_upload_status(
-		"✓ 資料已儲存（%d 步，峰值接近度 %.0f%%）" % [n_steps, max_prox * 100.0]
+		"O 資料已儲存（%d 步，峰值接近度 %.0f%%）" % [n_steps, max_prox * 100.0]
 	)
 
 func _on_test_error(message: String) -> void:
-	_collapse_screen.show_upload_status("⚠ 記錄失敗：%s" % message, false)
+	_collapse_screen.show_upload_status("! 記錄失敗：%s" % message, false)
 
 func _on_survey_requested() -> void:
 	_collapse_screen.visible = false
@@ -319,7 +319,7 @@ func _scale_sub_critical(vector: Array) -> Array:
 	return result
 
 func _estimate_proximity(vector: Array) -> float:
-	# 縮放後 L2 距離 = EPSILON_C_APP × HEADROOM → 接近度 ≈ HEADROOM
+	# 縮放後 L2 距離 = EPSILON_C_APP × HEADROOM → 接近度 ~ HEADROOM
 	const BASELINE := [0.772, 0.724, 0.611, -0.923, -0.432, 0.289, 0.697, -0.471, 0.811]
 	const EPSILON_C_APP := 0.11
 	if vector.size() < 9:

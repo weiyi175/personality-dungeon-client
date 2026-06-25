@@ -41,16 +41,19 @@ func _ready() -> void:
 	if api_base_url.is_empty():
 		api_base_url = AppConfig.API_BASE_URL
 	_http = HTTPRequest.new()
+	_http.accept_gzip = false  # Cloudflare gzip 透過 tunnel 會讓 Godot web HTTPRequest 200 卻 result!=SUCCESS
 	add_child(_http)
 	_http.request_completed.connect(_on_request_completed)
 
 	# separate HTTPRequest for metrics to avoid colliding with session requests
 	_metrics_http = HTTPRequest.new()
+	_metrics_http.accept_gzip = false  # Cloudflare gzip 透過 tunnel 會讓 Godot web HTTPRequest 200 卻 result!=SUCCESS
 	add_child(_metrics_http)
 	_metrics_http.request_completed.connect(_on_metrics_request_completed)
 
 	# dedicated HTTPRequest for apply-event so it never touches _pending_mode
 	_apply_event_http = HTTPRequest.new()
+	_apply_event_http.accept_gzip = false  # Cloudflare gzip 透過 tunnel 會讓 Godot web HTTPRequest 200 卻 result!=SUCCESS
 	add_child(_apply_event_http)
 	_apply_event_http.request_completed.connect(_on_apply_event_request_completed)
 

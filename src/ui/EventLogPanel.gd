@@ -31,7 +31,7 @@ func add_apply_event(round_num: int, prox_before: float, prox_after: float) -> v
 	var delta_sign := "+" if delta >= 0 else ""
 	var color := Color(0.5, 0.9, 1.0)
 	_add_entry(
-		"[回合 %d] ⚡ 人格推進  接近度 %.1f%% %s%.1f%%" % [
+		"[回合 %d]  人格推進  接近度 %.1f%% %s%.1f%%" % [
 			round_num, prox_after * 100.0, delta_sign, delta * 100.0
 		],
 		color
@@ -50,10 +50,10 @@ func add_passive_event(result: Dictionary) -> void:
 	var outcome_text: String
 	var entry_color: Color
 	if success:
-		outcome_text = "✓ 成功"
+		outcome_text = "O 成功"
 		entry_color = Color(0.4, 1.0, 0.5)
 	else:
-		outcome_text = "✗ 失敗"
+		outcome_text = "X 失敗"
 		entry_color = Color(1.0, 0.45, 0.35)
 
 	var risk_text := ""
@@ -61,7 +61,7 @@ func add_passive_event(result: Dictionary) -> void:
 		risk_text = "  風險 %s%.2f" % ["+" if risk_delta > 0 else "", risk_delta]
 
 	var header_label := Label.new()
-	header_label.text = "🎭 %s" % etype
+	header_label.text = "%s" % etype
 	header_label.add_theme_font_size_override("font_size", 12)
 	header_label.add_theme_color_override("font_color", Color(0.9, 0.8, 0.5))
 
@@ -88,11 +88,11 @@ func add_passive_event(result: Dictionary) -> void:
 
 # 警告訊息（接近度過高等）
 func add_warning(text: String) -> void:
-	_add_entry("⚠️  " + text, Color(1.0, 0.8, 0.2))
+	_add_entry("!️  " + text, Color(1.0, 0.8, 0.2))
 
 # 崩壞訊號
 func add_collapse_warning() -> void:
-	_add_entry("💥 接近度超過臨界值！世界即將崩壞…", Color(1.0, 0.3, 0.3))
+	_add_entry("接近度超過臨界值！世界即將崩壞…", Color(1.0, 0.3, 0.3))
 
 # 系統訊息
 func add_system(text: String) -> void:

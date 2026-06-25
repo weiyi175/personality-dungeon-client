@@ -26,10 +26,12 @@ func _ready() -> void:
 	if api_base_url.is_empty():
 		api_base_url = AppConfig.API_BASE_URL
 	_http_assign = HTTPRequest.new()
+	_http_assign.accept_gzip = false  # Cloudflare gzip 透過 tunnel 會讓 Godot web HTTPRequest 200 卻 result!=SUCCESS
 	add_child(_http_assign)
 	_http_assign.request_completed.connect(_on_assign_completed)
 
 	_http_record = HTTPRequest.new()
+	_http_record.accept_gzip = false  # Cloudflare gzip 透過 tunnel 會讓 Godot web HTTPRequest 200 卻 result!=SUCCESS
 	add_child(_http_record)
 	_http_record.request_completed.connect(_on_record_completed)
 

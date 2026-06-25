@@ -29,19 +29,19 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "人格地牢"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 52)
+	title.add_theme_font_size_override("font_size", 68)
 	vbox.add_child(title)
 
 	var subtitle := Label.new()
 	subtitle.text = "選擇你的試煉"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", 18)
+	subtitle.add_theme_font_size_override("font_size", 34)
 	subtitle.add_theme_color_override("font_color", Color(0.70, 0.70, 0.78))
 	vbox.add_child(subtitle)
 
 	vbox.add_child(_spacer(12))
-	vbox.add_child(_make_button("⚔   勇闖地牢", DUNGEON_SCENE))
-	vbox.add_child(_make_button("🏆   刺激戰鬥", PVP_SCENE))
+	vbox.add_child(_make_button("勇闖地牢", DUNGEON_SCENE))
+	vbox.add_child(_make_button("  刺激戰鬥", PVP_SCENE))
 
 func _spacer(h: int) -> Control:
 	var s := Control.new()
@@ -52,7 +52,7 @@ func _make_button(text: String, scene_path: String) -> Button:
 	var btn := Button.new()
 	btn.text = text
 	btn.custom_minimum_size = Vector2(300, 66)
-	btn.add_theme_font_size_override("font_size", 26)
+	btn.add_theme_font_size_override("font_size", 42)
 	btn.pressed.connect(func() -> void: _go(scene_path))
 	return btn
 

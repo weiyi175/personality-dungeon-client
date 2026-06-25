@@ -45,26 +45,26 @@ func _ready() -> void:
 func _on_btn_apply_pressed() -> void:
 	var text := quote_input.text.strip_edges()
 	if text.is_empty():
-		status_label.text = "⚠ 請輸入文字再按送出"
+		status_label.text = "! 請輸入文字再按送出"
 		return
 	if _api_client == null:
-		status_label.text = "❌ PersonalityAPIClient 未載入"
+		status_label.text = "X PersonalityAPIClient 未載入"
 		return
-	status_label.text = "▶ 呼叫 API 中...\n\"%s\"" % text.left(40)
+	status_label.text = "> 呼叫 API 中...\n\"%s\"" % text.left(40)
 	_api_client.infer_from_text(text)
 	PlayerManager.push_quote(text)
 	quote_input.text = ""
 
 # API 成功回呼（PlayerManager 已由 PersonalityAPIClient 自動更新）
 func _on_api_infer_completed(vector: Dictionary, request_id: String, model: String) -> void:
-	var lines := "✅ [%s] req:%s\n" % [model, request_id.left(8)]
+	var lines := "O [%s] req:%s\n" % [model, request_id.left(8)]
 	for key in TRAIT_KEYS:
 		var val: float = vector.get(key, 0.0)
 		lines += "%-18s %s%.3f\n" % [key + ":", "+" if val >= 0.0 else "", val]
 	status_label.text = lines
 
 func _on_api_infer_failed(error_message: String) -> void:
-	status_label.text = "❌ %s" % error_message
+	status_label.text = "X %s" % error_message
 
 # 接收 PlayerManager 信號，保持狀態列即時同步
 func _update_status_display(new_values: Dictionary) -> void:

@@ -47,7 +47,7 @@ func _build_ui() -> void:
 	_priming_label = Label.new()
 	_priming_label.text = ""
 	_priming_label.visible = false
-	_priming_label.add_theme_font_size_override("font_size", 16)
+	_priming_label.add_theme_font_size_override("font_size", 32)
 	_priming_label.add_theme_color_override("font_color", Color(0.72, 0.62, 0.85))
 	_priming_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_priming_label.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -58,7 +58,7 @@ func _build_ui() -> void:
 	_scarcity_label = Label.new()
 	_scarcity_label.text = ""
 	_scarcity_label.visible = false
-	_scarcity_label.add_theme_font_size_override("font_size", 14)
+	_scarcity_label.add_theme_font_size_override("font_size", 30)
 	_scarcity_label.add_theme_color_override("font_color", Color(0.95, 0.78, 0.35))
 	_scarcity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_scarcity_label.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -67,14 +67,14 @@ func _build_ui() -> void:
 	# 標題
 	var title := Label.new()
 	title.text = "在這個世界消失之前，你想留下什麼？"
-	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_font_size_override("font_size", 38)
 	title.add_theme_color_override("font_color", Color(0.85, 0.75, 1.0))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(title)
 
 	var subtitle := Label.new()
 	subtitle.text = "寫下你的遺言——你的話語將塑造這個世界的靈魂"
-	subtitle.add_theme_font_size_override("font_size", 13)
+	subtitle.add_theme_font_size_override("font_size", 29)
 	subtitle.add_theme_color_override("font_color", Color(0.6, 0.55, 0.7))
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(subtitle)
@@ -90,7 +90,7 @@ func _build_ui() -> void:
 	# 字數計數
 	_char_count_label = Label.new()
 	_char_count_label.text = "0 / 20"
-	_char_count_label.add_theme_font_size_override("font_size", 11)
+	_char_count_label.add_theme_font_size_override("font_size", 27)
 	_char_count_label.add_theme_color_override("font_color", Color(0.55, 0.55, 0.65))
 	_char_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	vbox.add_child(_char_count_label)
@@ -103,13 +103,13 @@ func _build_ui() -> void:
 
 	_analyse_btn = Button.new()
 	_analyse_btn.text = "  分析遺言中的人格  "
-	_analyse_btn.add_theme_font_size_override("font_size", 14)
+	_analyse_btn.add_theme_font_size_override("font_size", 30)
 	_analyse_btn.pressed.connect(_on_analyse_pressed)
 	btn_row.add_child(_analyse_btn)
 
 	_confirm_btn = Button.new()
 	_confirm_btn.text = "  確認，開始新的一生  "
-	_confirm_btn.add_theme_font_size_override("font_size", 14)
+	_confirm_btn.add_theme_font_size_override("font_size", 30)
 	_confirm_btn.add_theme_color_override("font_color", Color(0.3, 1.0, 0.6))
 	_confirm_btn.disabled = true
 	_confirm_btn.pressed.connect(_on_confirm_pressed)
@@ -118,7 +118,7 @@ func _build_ui() -> void:
 	# 狀態標籤
 	_status_label = Label.new()
 	_status_label.text = ""
-	_status_label.add_theme_font_size_override("font_size", 12)
+	_status_label.add_theme_font_size_override("font_size", 28)
 	_status_label.add_theme_color_override("font_color", Color(0.7, 0.7, 0.5))
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(_status_label)
@@ -148,19 +148,19 @@ func _build_ui() -> void:
 
 	_proximity_label = Label.new()
 	_proximity_label.text = "命運傾向：—"
-	_proximity_label.add_theme_font_size_override("font_size", 17)
+	_proximity_label.add_theme_font_size_override("font_size", 33)
 	_proximity_label.add_theme_color_override("font_color", Color(0.3, 1.0, 0.5))
 	prox_vbox.add_child(_proximity_label)
 
 	var prox_hint := Label.new()
 	prox_hint.text = "遺言性格決定世界命運走向"
-	prox_hint.add_theme_font_size_override("font_size", 10)
+	prox_hint.add_theme_font_size_override("font_size", 26)
 	prox_hint.add_theme_color_override("font_color", Color(0.5, 0.5, 0.6))
 	prox_vbox.add_child(prox_hint)
 
 	_recklessness_label = Label.new()
 	_recklessness_label.text = "—"
-	_recklessness_label.add_theme_font_size_override("font_size", 13)
+	_recklessness_label.add_theme_font_size_override("font_size", 29)
 	_recklessness_label.add_theme_color_override("font_color", Color(1.0, 0.6, 0.4))
 	_recklessness_label.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_recklessness_label.custom_minimum_size = Vector2(200, 0)
@@ -219,7 +219,7 @@ func show_analysis(vector: Array, proximity: float) -> void:
 		_radar_chart.current_values = pv_dict
 		_radar_chart.queue_redraw()
 
-	# 接近度固定由 sub-critical scaling 決定（≈50%），改由 show_dynamics 填入命運傾向
+	# 接近度固定由 sub-critical scaling 決定（~50%），改由 show_dynamics 填入命運傾向
 	_proximity_label.text = "命運傾向：分析中…"
 	_proximity_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.7))
 

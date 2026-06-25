@@ -1,3 +1,9 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# 後端連線設定：tunnel URL 會變動，不進版控（只 commit config.cfg.example 範本）
+config.cfg
+
+# Godot HTML5 匯出輸出 — 不進版控
+web_build/

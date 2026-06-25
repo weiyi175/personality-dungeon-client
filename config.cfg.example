@@ -1,0 +1,15 @@
+; Personality Dungeon — 後端連線設定範本。
+;
+; 用法：複製這個檔成 config.cfg，再把 api_base_url 改成你的後端位址。
+;   - 本機開發：  "http://127.0.0.1:8001"
+;   - 朋友測試：  你的 tunnel 網址，例如 "https://xxxx.trycloudflare.com"
+;
+; AppConfig（src/core/AppConfig.gd）解析順序：
+;   1. res://config.cfg          —— 編輯器內開發覆寫（不會進匯出版）
+;   2. <執行檔同層>/config.cfg    —— 匯出版：放在 .exe 旁邊，朋友自己改、不必重 build
+;   3. user://config.cfg          —— 備援；路徑見遊戲啟動時 console 印出的 user_data_dir
+;   4. 讀不到就用 127.0.0.1:8001（本機預設）
+;
+; ⚠ config.cfg 本身有 .gitignore（會變動的 tunnel URL 不進版控）；只 commit 這個 .example。
+[backend]
+api_base_url="http://127.0.0.1:8001"

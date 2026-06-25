@@ -10,7 +10,7 @@
 # 目前階段:**優先用色塊定案肢體骨架**。確認走路節奏後再重新貼美術
 # (貼圖路徑會在 _build_rig_textured() 重建,本版先全程走色塊)。
 #
-# 步態相位 p ∈ [0,1)(單腳一個 stride):
+# 步態相位 p  in  [0,1)(單腳一個 stride):
 #   0.00 Initial Contact   0.12 Loading Response(膝吸震 ~14°)
 #   0.30 Mid Stance        0.50 Terminal Stance(髖最大後伸)
 #   0.62 Toe Off → Swing   0.74 Mid Swing(膝最大彎 ~60° 抬腳)
@@ -31,7 +31,7 @@ enum AnimMode { WALK = 0, IDLE = 1, SWORD = 2 }
 # ── 步態關節幅度(度)────────────────────────────────────────────────────────
 @export_group("Gait amplitudes")
 @export var hip_mid_deg: float = 6.0          # 髖中位(正=前屈)
-@export var hip_amp_deg: float = 24.0         # 髖前後擺幅(側面總 ROM≈2×;←→ 可調)
+@export var hip_amp_deg: float = 24.0         # 髖前後擺幅(側面總 ROM~2×;←→ 可調)
 @export var knee_load_deg: float = 14.0       # 承重期膝彎(第一峰)
 @export var knee_swing_deg: float = 60.0      # 擺動期膝彎(第二峰)
 @export var arm_amp_deg: float = 18.0         # 手臂擺幅(對側)
@@ -193,7 +193,7 @@ func _bump(p: float, center: float, amp: float, width: float) -> float:
 func _hip(p: float) -> float:
 	return hip_mid_deg + hip_amp_deg * cos(TAU * p)
 
-# 膝彎曲(度,恆≥0)。承重期小峰 + 擺動期大峰。
+# 膝彎曲(度,恆>=0)。承重期小峰 + 擺動期大峰。
 func _knee(p: float) -> float:
 	return _bump(p, 0.13, knee_load_deg, 0.07) + _bump(p, 0.74, knee_swing_deg, 0.12)
 
@@ -263,7 +263,7 @@ func _apply_idle(dt: float) -> void:
 
 
 # 揮劍:兩腳開立(L後R前),Arm_R 舉至頭頂後快速揮下至腰。
-# p ∈ [0,1):  0.0-0.35 舉起 → 0.35-0.62 揮下(快) → 0.62-1.0 收回
+# p  in  [0,1):  0.0-0.35 舉起 → 0.35-0.62 揮下(快) → 0.62-1.0 收回
 func _apply_sword_swing(p: float) -> void:
 	_skeleton.position.x = _base_pos.x
 	_skeleton.position.y = _base_pos.y
@@ -412,7 +412,7 @@ func _build_rig_textured() -> void:
 	_calf_l = _bone("Calf_L", _thigh_l, Vector2(0, tl * TX_OVERLAP))
 	_mk_part(_calf_l, "Calf_L", "top", 0)
 
-	# 左臂(遠側,在後,持劍):肩在素材頂部護肩 ≈ (0.35, 0.06)
+	# 左臂(遠側,在後,持劍):肩在素材頂部護肩 ~ (0.35, 0.06)
 	_arm_l = _bone("Arm_L", _torso, Vector2(-TX_SH_W, TX_SH_Y))
 	_mk_part(_arm_l, "Hand_L", "top", 1, Vector2(0.35, 0.06))
 
@@ -426,7 +426,7 @@ func _build_rig_textured() -> void:
 	_skirt = _bone("Skirt", _pelvis, Vector2(0, _hipy - 4.0))
 	_mk_part(_skirt, "skirt", "top", 5)
 
-	# 右臂(近側,在前,持火把):此為前臂,肘關節在右下 ≈ (0.92, 0.72)
+	# 右臂(近側,在前,持火把):此為前臂,肘關節在右下 ~ (0.92, 0.72)
 	_arm_r = _bone("Arm_R", _torso, Vector2(TX_SHR_X, TX_SHR_Y))
 	_mk_part(_arm_r, "Hand_R", "top", 6, Vector2(0.92, 0.72))
 
@@ -456,7 +456,7 @@ func _dbg(b: Bone2D, col: Color) -> void:
 
 # 建立一個零件 Sprite2D 掛到 bone:把近端關節對到 bone 原點。
 # anchor = top/center/bottom(直立零件用 bbox 中線);pivot 給斜姿手臂用 bbox 分數
-# (x,y ∈ [0,1])精準指定真正肩/肘關節點。回傳零件 alpha 框「長度」(縮放後)。
+# (x,y  in  [0,1])精準指定真正肩/肘關節點。回傳零件 alpha 框「長度」(縮放後)。
 func _mk_part(bone: Bone2D, key: String, anchor: String, z: int,
 		pivot: Vector2 = Vector2(-1, -1)) -> float:
 	var tex: Texture2D = load(PARTS_DIR + key + ".png")

@@ -26,6 +26,7 @@ func _ready() -> void:
 	if api_url.is_empty():
 		api_url = AppConfig.API_BASE_URL + "/personality/infer_sbert"
 	_http = HTTPRequest.new()
+	_http.accept_gzip = false  # Cloudflare gzip 透過 tunnel 會讓 Godot web HTTPRequest 200 卻 result!=SUCCESS
 	add_child(_http)
 	_http.request_completed.connect(_on_request_completed)
 

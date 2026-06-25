@@ -46,15 +46,15 @@ func _build_ui() -> void:
 	_content = vbox
 
 	_title_label = Label.new()
-	_title_label.text = "💀  世界已崩壞"
-	_title_label.add_theme_font_size_override("font_size", 36)
+	_title_label.text = " 世界已崩壞"
+	_title_label.add_theme_font_size_override("font_size", 52)
 	_title_label.add_theme_color_override("font_color", Color(1.0, 0.3, 0.2))
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(_title_label)
 
 	_cycle_label = Label.new()
 	_cycle_label.text = "第 1 / 3 生命週期"
-	_cycle_label.add_theme_font_size_override("font_size", 16)
+	_cycle_label.add_theme_font_size_override("font_size", 32)
 	_cycle_label.add_theme_color_override("font_color", Color(0.7, 0.65, 0.8))
 	_cycle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(_cycle_label)
@@ -65,7 +65,7 @@ func _build_ui() -> void:
 	# 本場評分（生態對比為大權重），上傳成功後填入。
 	_score_label = Label.new()
 	_score_label.text = ""
-	_score_label.add_theme_font_size_override("font_size", 17)
+	_score_label.add_theme_font_size_override("font_size", 33)
 	_score_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
 	_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_score_label.visible = false
@@ -73,7 +73,7 @@ func _build_ui() -> void:
 
 	_stats_label = Label.new()
 	_stats_label.text = ""
-	_stats_label.add_theme_font_size_override("font_size", 15)
+	_stats_label.add_theme_font_size_override("font_size", 31)
 	_stats_label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9))
 	_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(_stats_label)
@@ -84,14 +84,14 @@ func _build_ui() -> void:
 	vbox.add_child(btn_row)
 
 	_next_btn = Button.new()
-	_next_btn.text = "✍  寫下新的遺言"
-	_next_btn.add_theme_font_size_override("font_size", 15)
+	_next_btn.text = "  寫下新的遺言"
+	_next_btn.add_theme_font_size_override("font_size", 31)
 	_next_btn.pressed.connect(func(): next_cycle_pressed.emit())
 	btn_row.add_child(_next_btn)
 
 	_survey_btn = Button.new()
-	_survey_btn.text = "📝  填寫問卷"
-	_survey_btn.add_theme_font_size_override("font_size", 15)
+	_survey_btn.text = " 填寫問卷"
+	_survey_btn.add_theme_font_size_override("font_size", 31)
 	_survey_btn.add_theme_color_override("font_color", Color(0.4, 1.0, 0.6))
 	_survey_btn.visible = false
 	_survey_btn.pressed.connect(func(): survey_pressed.emit())
@@ -99,7 +99,7 @@ func _build_ui() -> void:
 
 	_upload_label = Label.new()
 	_upload_label.text = ""
-	_upload_label.add_theme_font_size_override("font_size", 14)
+	_upload_label.add_theme_font_size_override("font_size", 30)
 	_upload_label.add_theme_color_override("font_color", Color(0.5, 0.9, 1.0))
 	_upload_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_upload_label.visible = false
@@ -193,14 +193,14 @@ func show_ecology_score(result: Dictionary, rounds_survived: int, total_coins: i
 	# 本場金幣 ＝ 生態 coins（後端 brackets）＋ 存活 coins（獨立來源）。誠實拆解顯示。
 	var eco_coins: int = int(result.get("coins", 0))
 	var round_coins: int = eco_coins + survival_coins
-	var coin_line := "💰 本場 %d 金幣 ＝ 生態 %d ＋ 存活 %d（%d 回合）" % [
+	var coin_line := "本場 %d 金幣 ＝ 生態 %d ＋ 存活 %d（%d 回合）" % [
 		round_coins, eco_coins, survival_coins, rounds_survived
 	]
 	if total_coins >= 0:
 		coin_line += "\n　本局累計 %d" % total_coins
 
 	_score_label.text = (
-		"🏆 生態評分　%d　你是「%s」\n" +
+		"生態評分　%d　你是「%s」\n" +
 		"　目前最吃香：%s%s\n" +
 		"　（%s）\n" +
 		"%s"
